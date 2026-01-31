@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from app.pc.api.v1.ingress.schemas import IncomingMessage
-# from app.pc.services.queue.producer import QueueProducer # TODO: Implementar producer
+from app.pc.services.queue.producer import get_queue_pool
+from arq.connections import ArqRedis
 import structlog
 
 logger = structlog.get_logger()
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/ingress", tags=["Ingress"])
 @router.post("/generic", status_code=2020)
 async def receive_generic_message(
     payload: IncomingMessage,
-    # queue: QueueProducer = Depends(get_queue_producer) # Pending integration
+    queue: ArqRedis = Depends(get_queue_pool)
 ):
     """
     Endpoint agnóstico para recibir mensajes de cualquier fuente.
@@ -29,8 +30,9 @@ async def receive_generic_message(
         type=payload.content_type
     )
 
-    # 2. TODO: Encolar en BullMQ (processing_queue)
-    # await queue.publish("process_message", payload.dict())
+    # 2. Encolar en BullMQ (processing_queue) via Arq
+    # We use the generic 'process_message' task name defined in definitions or just the function name
+    await queue.enqueue_job("process_message", payload.dict())
     
     # Por ahora solo retornamos ACK para verificar la API
     return {

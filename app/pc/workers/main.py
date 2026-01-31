@@ -3,6 +3,7 @@ import os
 from arq.connections import RedisSettings
 from app.pc.infrastructure.config import settings
 from app.pc.workers.analytics import run_analytics_l1, run_analytics_l2, run_analytics_l3
+from app.pc.workers.processing import process_message
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -33,6 +34,7 @@ class WorkerSettings:
         run_analytics_l1,
         run_analytics_l2,
         run_analytics_l3,
+        process_message,
     ]
     
     on_startup = startup

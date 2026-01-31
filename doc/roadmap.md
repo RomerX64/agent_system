@@ -62,8 +62,8 @@ _Objetivo: Medición de calidad y auto-mejora._
 
 _Objetivo: Demostrar las capacidades del sistema con un caso de uso real._
 
-- [ ] **Módulo Custom (Example)**:
-  - [ ] Definición de Flujo: "Reservas de Restaurante".
-  - [ ] Herramientas: `create_reservation`, `check_availability`.
-  - [ ] RAG: Menú y políticas cargadas en Qdrant.
-  - [ ] Validación E2E del flujo completo.
+- [x] **Módulo Custom (Example)**:
+  - [x] Definición de Flujo: "Reservas de Restaurante".
+  - [x] Herramientas: `create_reservation`, `check_availability`.
+  - [x] RAG: Menú y políticas cargadas en Qdrant.
+  - [x] Validación E2E del flujo completo.
