@@ -67,3 +67,18 @@ _Objetivo: Demostrar las capacidades del sistema con un caso de uso real._
   - [x] Herramientas: `create_reservation`, `check_availability`.
   - [x] RAG: Menú y políticas cargadas en Qdrant.
   - [x] Validación E2E del flujo completo.
+
+## Fase 7: Expansión de Canales y Producción (Futuro)
+
+_Objetivo: Conectar canales reales y preparar para producción._
+
+- [ ] **Integraición de Canales (Layer 1)**:
+  - [ ] WhatsApp Business API (Meta).
+  - [ ] Twilio (SMS/Voice).
+  - [ ] Telegram Bot API.
+- [ ] **Orquestación Avanzada**:
+  - [ ] Human-in-the-loop (Escalamiento a agente humano).
+  - [ ] Manejo de sesiones complejas (Timeouts, recordatorios).
+- [ ] **Hardening**:
+  - [ ] Autenticación de Webhooks (HMAC Signature).
+  - [ ] Pruebas de Carga (K6/Locust).
