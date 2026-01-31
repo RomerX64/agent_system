@@ -44,6 +44,52 @@ Se creó un worker dedicado a resumir conversaciones antiguas para mantener el c
 
 > Esta regla de fallback ahora es un estándar para cualquier implementación futura de LLM en el sistema.
 
+## Diagrama de la Solución Fase 3
+
+<!-- Generation Failed for phase3_context_queues_diagrama_de_la_soluci_n_fase_3_1 -->
+```mermaid
+graph TD
+    subgraph CONTEXT_LAYER["🧠 CONTEXT ENGINEER (Layer 2)"]
+        A[Input Messages] --> B{Token Counter<br/>(tiktoken)}
+
+        B -->|< 4000 Tokens| C[FullContextStrategy]
+        B -->|> 16000 Tokens| D[SlidingWindowStrategy]
+
+        C --> E[Contexto Optimizado]
+        D --> E
+    end
+
+    subgraph QUEUE_LAYER["⚡ QUEUE SYSTEM (Layer 4)"]
+        F[Redis Broker]
+
+        subgraph QUEUES["Prioritized Queues"]
+            Q1[Critical Queue<br/>(Realtime)]
+            Q2[Standard Queue<br/>(General)]
+            Q3[Background Queue<br/>(Maintenance)]
+        end
+
+        F --> Q1
+        F --> Q2
+        F --> Q3
+    end
+
+    subgraph WORKER_LAYER["⚙️ WORKERS"]
+        W1[Summarizer Worker<br/>(Consumes Background)]
+
+        Q3 --> W1
+
+        subgraph FALLBACK_LOGIC["🛡️ FALLBACK STRATEGY"]
+            W1 -->|1. Try| LLM1[Primary: OpenAI<br/>GPT-4o-mini]
+            LLM1 -.->|Error/Timeout| LLM2[Fallback: Gemini<br/>1.5 Flash]
+
+            LLM1 -->|Success| SAVE[Update DB]
+            LLM2 -->|Success| SAVE
+        end
+    end
+
+    E -.->|Feeding| F
+```
+
 ## Guía de Configuración
 
 Nuevas variables han sido agregadas al `.env` para controlar estos componentes:

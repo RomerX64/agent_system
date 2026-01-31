@@ -1,0 +1,106 @@
+graph TD
+    subgraph CANALES["🎯 CANALES DE ENTRADA"]
+        A1[📱 WhatsApp Texto]
+        A2[🎙️ WhatsApp Voz]
+        A3[📞 Llamada Telefónica<br/>Twilio/Vonage]
+    end
+
+    subgraph RECEPCION["📥 CAPA DE RECEPCIÓN"]
+        B1[FastAPI /webhook<br/>texto]
+        B2[FastAPI /webhook<br/>audio]
+        B3[FastAPI WebSocket<br/>/call/stream]
+    end
+
+    A1 -->|POST mensaje| B1
+    A2 -->|POST audio_url| B2
+    A3 -->|WebSocket| B3
+
+    subgraph PROCESAMIENTO_ASYNC["⚙️ PROCESAMIENTO ASÍNCRONO"]
+        C1[Arq Queue<br/>process_text]
+        C2[Arq Queue<br/>process_voice]
+
+        D1[Worker Texto]
+        D2[Worker Voz]
+
+        E1[OpenAI Whisper<br/>STT]
+    end
+
+    B1 --> C1
+    B2 -->|1. Descarga audio| E1
+    E1 -->|2. Transcripción| C2
+
+    C1 --> D1
+    C2 --> D2
+
+    subgraph PROCESAMIENTO_REALTIME["⚡ PROCESAMIENTO TIEMPO REAL"]
+        F1[Streaming Handler]
+        F2[OpenAI Whisper<br/>Streaming STT]
+    end
+
+    B3 <-->|Audio chunks| F1
+    F1 --> F2
+
+    subgraph CORE_ENGINE["🧠 MOTOR INTELIGENTE COMPARTIDO"]
+        G1[Context Manager<br/>Historial + Resúmenes]
+        G2[LangGraph Agent<br/>Stateful Graph]
+        G3[Qdrant RAG<br/>Vector Search]
+        G4{OpenAI GPT-4}
+        G5[Fallback Gemini]
+    end
+
+    D1 --> G1
+    D2 --> G1
+    F2 -->|Transcripción| G1
+
+    G1 --> G2
+    G2 --> G3
+    G3 --> G2
+    G2 --> G4
+    G4 -->|Error| G5
+    G4 -->|Success| H1[Respuesta Texto]
+    G5 --> H1
+
+    subgraph SALIDA_ASYNC["📤 SALIDA ASÍNCRONA"]
+        I1[Arq Queue<br/>send_text]
+        I2[Arq Queue<br/>send_voice]
+
+        J1[Worker Send Texto]
+        J2[Worker Send Voz]
+
+        K1[OpenAI TTS<br/>Text-to-Speech]
+    end
+
+    H1 -->|Texto| I1
+    H1 -->|Voz| K1
+    K1 --> I2
+
+    I1 --> J1
+    I2 --> J2
+
+    J1 --> A1
+    J2 --> A2
+
+    subgraph SALIDA_REALTIME["⚡ SALIDA STREAMING"]
+        L1[OpenAI TTS<br/>Streaming]
+        L2[SSE/WebSocket<br/>Stream Response]
+    end
+
+    H1 -->|Streaming| L1
+    L1 --> L2
+    L2 --> B3
+    B3 --> A3
+
+    subgraph PERSISTENCIA["💾 PERSISTENCIA"]
+        M1[(PostgreSQL<br/>messages, calls, analytics)]
+        M2[(Redis<br/>Cache + Sessions)]
+    end
+
+    G1 <--> M1
+    G1 <--> M2
+
+    style CANALES fill:#e1f5ff
+    style PROCESAMIENTO_ASYNC fill:#fff4e1
+    style PROCESAMIENTO_REALTIME fill:#ffe1e1
+    style CORE_ENGINE fill:#f0e1ff
+    style SALIDA_ASYNC fill:#e1ffe1
+    style SALIDA_REALTIME fill:#ffe1f0

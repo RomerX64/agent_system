@@ -17,20 +17,7 @@ Se integró **LangGraph** como motor de ejecución, utilizando un patrón de **S
 - **StateGraph**: Definición formal del flujo de trabajo (`Supervisor` <-> `Workers`).
 - **Dependencies Injection**: El grafo se construye dinámicamente inyectando dependencias (como la conexión a DB), permitiendo un sistema testearle y modular.
 
-```mermaid
-graph TD
-    User[Mensaje Usuario] --> Processor[MessageProcessor]
-    Processor -->|State| Supervisor{Supervisor Router}
-
-    Supervisor -->|Routing| AgentA[Agente A]
-    Supervisor -->|Routing| AgentB[Agente B]
-    Supervisor -->|FINISH| Response[Respuesta Final]
-
-    AgentA --> Supervisor
-    AgentB --> Supervisor
-
-    Response --> Processor
-```
+![Diagrama: phase4_core_engine_1_motor_de_orquestaci_n_layer__1](./assets/phase4_core_engine_1_motor_de_orquestaci_n_layer__1.png)
 
 ### 2. Persistencia Robusta (Layer 7 & Data)
 

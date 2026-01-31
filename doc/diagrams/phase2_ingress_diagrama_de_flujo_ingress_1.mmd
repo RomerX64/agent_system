@@ -1,0 +1,23 @@
+graph LR
+    subgraph PERIMETER["🛡️ PERÍMETRO"]
+        A[User/Webhook] -->|POST /generic| B(API Gateway)
+        B -->|Check| C{Rate Limiter}
+        C -->|Limit Exceeded| D[429 Too Many Requests]
+    end
+
+    subgraph CORE["🧠 CORE SYSTEM"]
+        C -->|Allowed| E[Log Ingress Event]
+        E -->|Push| F[(BullMQ Queue)]
+
+        F -.->|Async Worker| G[Message Processor]
+    end
+
+    subgraph SERVICES["🔌 SERVICES"]
+        G -.->|If Audio| H{STT Strategy}
+        H -.->|Cloud| I[Whisper OpenAI]
+        H -.->|Local| J[Whisper Mock/Local]
+    end
+
+    style PERIMETER fill:#ffe1e1
+    style CORE fill:#e1f5ff
+    style SERVICES fill:#fff4e1

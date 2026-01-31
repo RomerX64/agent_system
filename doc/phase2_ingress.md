@@ -9,6 +9,10 @@ Se implementó la capa de entrada (Ingress) unificada, desacoplando el sistema C
 
 ## Arquitectura Implementada
 
+### Diagrama de Flujo (Ingress)
+
+![Diagrama: phase2_ingress_diagrama_de_flujo_ingress_1](./assets/phase2_ingress_diagrama_de_flujo_ingress_1.png)
+
 ### 1. Ingress Layer (Generic API)
 
 Se creó un punto de entrada agnóstico que permite recibir mensajes de cualquier canal mediante transformadores (Adapters):

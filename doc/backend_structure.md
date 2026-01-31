@@ -4,37 +4,7 @@ Esta estructura sigue una arquitectura en capas, diseñada para separar estricta
 
 ## Diagrama Conceptual
 
-```mermaid
-graph TD
-    subgraph APP["🛠️ APLICACIÓN"]
-
-        subgraph CORE["🔒 CORE (Inmutable)"]
-            A[API Layer<br/>Webhooks, System Routes]
-            B[Service Layer<br/>Context, Security, Queue mgmt]
-            C[Infrastructure Layer<br/>DB Connections, Redis, ClickHouse]
-            D[Worker Layer<br/>BullMQ Processors]
-            E[Interfaces Layer<br/>Abstract Base Classes]
-        end
-
-        subgraph MODULES["✨ CUSTOM METHODS (Plug & Play)"]
-            F[Flows<br/>LangGraph Definitions]
-            G[Tools/Actions<br/>Business Logic]
-            H[Domain Models<br/>SQLAlchemy Models]
-            I[RAG Config<br/>Vector Collections]
-        end
-
-    end
-
-    A --> B
-    A --> D
-    B --> C
-    D --> E
-
-    F -.->|Implementa| E
-    G -.->|Implementa| E
-
-    D -->|Ejecuta| F
-```
+![Diagrama: backend_structure_diagrama_conceptual_1](./assets/backend_structure_diagrama_conceptual_1.png)
 
 ## Árbol de Directorios
 

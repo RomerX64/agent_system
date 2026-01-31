@@ -1,0 +1,193 @@
+graph TD
+    subgraph EXTERNAL["🌐 REQUESTS EXTERNOS"]
+        A1[Usuario WhatsApp]
+        A2[WhatsApp Cloud API<br/>Webhook]
+        A3[Admin Dashboard]
+        A4[External Integrations]
+    end
+
+    subgraph LAYER1["🛡️ CAPA 1 - PERIMETER SECURITY"]
+        B1[Cloudflare / WAF<br/>DDoS Protection]
+
+        B2[Rate Limiting Global<br/>IP-based<br/>Max 1000 req/min per IP]
+
+        B3[Geo-blocking<br/>Block países sospechosos]
+
+        B4[Bot Detection<br/>Challenge suspicious traffic]
+    end
+
+    A2 --> B1
+    A3 --> B1
+    A4 --> B1
+
+    B1 --> B2
+    B2 --> B3
+    B3 --> B4
+
+    subgraph LAYER2["🔑 CAPA 2 - AUTHENTICATION"]
+        C1{Tipo de<br/>Request?}
+
+        C2[WhatsApp Webhook<br/>Signature Verification]
+
+        C3[Admin API<br/>JWT Token]
+
+        C4[External API<br/>API Key + Secret]
+
+        C5[Internal Services<br/>mTLS Certificates]
+    end
+
+    B4 --> C1
+
+    C1 -->|Webhook| C2
+    C1 -->|Admin| C3
+    C1 -->|External| C4
+    C1 -->|Internal| C5
+
+    subgraph LAYER3["⚖️ CAPA 3 - AUTHORIZATION"]
+        D1[RBAC<br/>Role-Based Access]
+
+        D2[Roles:<br/>- admin<br/>- client_owner<br/>- developer<br/>- support]
+
+        D3[Permissions:<br/>- read_conversations<br/>- modify_config<br/>- view_analytics<br/>- manage_users]
+
+        D4{Usuario tiene<br/>permiso?}
+    end
+
+    C2 --> D1
+    C3 --> D1
+    C4 --> D1
+
+    D1 --> D2
+    D2 --> D3
+    D3 --> D4
+
+    subgraph LAYER4["🚦 CAPA 4 - RATE LIMITING"]
+        E1[Multi-Level Rate Limits]
+
+        E2[Nivel 1 - Global:<br/>10K req/min total]
+
+        E3[Nivel 2 - Por Cliente:<br/>1K req/min por client_id]
+
+        E4[Nivel 3 - Por Usuario:<br/>100 req/min por user_id]
+
+        E5[Nivel 4 - Por Endpoint:<br/>Específico por ruta]
+
+        E6[Redis Token Bucket<br/>Implementación]
+    end
+
+    D4 -->|✅ Autorizado| E1
+    D4 -->|❌ No autorizado| Z1[403 Forbidden]
+
+    E1 --> E2
+    E2 --> E3
+    E3 --> E4
+    E4 --> E5
+    E5 --> E6
+
+    E6 -->|Rate exceeded| Z2[429 Too Many Requests]
+    E6 -->|Within limit| F1[FastAPI Endpoint]
+
+    subgraph LAYER5["🛡️ CAPA 5 - INPUT VALIDATION"]
+        F1 --> G1[Request Validation]
+
+        G1 --> G2[Schema Validation<br/>Pydantic models]
+
+        G2 --> G3[Sanitization<br/>XSS prevention]
+
+        G3 --> G4[Size Limits<br/>Max payload 10MB]
+
+        G4 --> G5[Content-Type Check<br/>Accept JSON/form-data]
+    end
+
+    G5 -->|Invalid| Z3[400 Bad Request]
+    G5 -->|Valid| H1[Business Logic]
+
+    subgraph LAYER6["🧠 CAPA 6 - LLM SECURITY"]
+        H1 --> I1[Prompt Injection Defense]
+
+        I2[Input Sanitization:<br/>- Remove system commands<br/>- Escape special chars<br/>- Detect injection patterns]
+
+        I3[Prompt Templating:<br/>- User input separado<br/>- No concatenación directa<br/>- Delimitadores claros]
+
+        I4[Output Validation:<br/>- Verificar formato esperado<br/>- Detectar jailbreak attempts<br/>- Filter PII leakage]
+
+        I5[Content Filtering:<br/>- Bloquear prompts maliciosos<br/>- Detectar intentos de extracción<br/>- Prevenir data exfiltration]
+    end
+
+    I1 --> I2
+    I2 --> I3
+    I3 --> I4
+    I4 --> I5
+
+    I5 -->|Suspicious| Z4[Block + Alert Security Team]
+    I5 -->|Safe| J1[LLM Processing]
+
+    subgraph LAYER7["🔒 CAPA 7 - DATA ENCRYPTION"]
+        J1 --> K1[Encryption At Rest]
+
+        K2[PostgreSQL:<br/>- Transparent Data Encryption TDE<br/>- Encrypted columns para PII<br/>- Encrypted backups]
+
+        K3[ClickHouse:<br/>- Disk encryption<br/>- Encrypted backups]
+
+        K4[Redis:<br/>- Encrypted persistence<br/>- TLS connections]
+
+        K5[Secrets Management:<br/>- AWS Secrets Manager<br/>- HashiCorp Vault<br/>- Encrypted env vars]
+    end
+
+    K1 --> K2
+    K1 --> K3
+    K1 --> K4
+    K1 --> K5
+
+    subgraph LAYER8["🔐 CAPA 8 - ENCRYPTION IN TRANSIT"]
+        L1[TLS 1.3 Everywhere]
+
+        L2[External:<br/>- HTTPS only<br/>- Strong ciphers<br/>- HSTS enabled]
+
+        L3[Internal:<br/>- mTLS between services<br/>- Certificate rotation<br/>- Private CA]
+
+        L4[Third-party APIs:<br/>- Verify certificates<br/>- Pin public keys<br/>- Timeout configs]
+    end
+
+    K5 --> L1
+    L1 --> L2
+    L1 --> L3
+    L1 --> L4
+
+    subgraph LAYER9["📊 CAPA 9 - MONITORING & AUDITING"]
+        M1[Security Monitoring]
+
+        M2[Audit Logs:<br/>- All access attempts<br/>- Authentication events<br/>- Data modifications<br/>- Failed attempts]
+
+        M3[Anomaly Detection:<br/>- Unusual access patterns<br/>- Spike in failures<br/>- Suspicious queries<br/>- Data exfiltration attempts]
+
+        M4[SIEM Integration:<br/>- Centralized logging<br/>- Correlation rules<br/>- Alert escalation]
+
+        M5[Incident Response:<br/>- Auto-block suspicious IPs<br/>- Revoke compromised tokens<br/>- Alert security team]
+    end
+
+    L4 --> M1
+    M1 --> M2
+    M2 --> M3
+    M3 --> M4
+    M4 --> M5
+
+    M5 -->|Incident detected| Z5[Automated Response<br/>+ Human Review]
+    M5 -->|Normal| N1[✅ Request Completed]
+
+    subgraph DATA_PRIVACY["🔏 DATA PRIVACY & COMPLIANCE"]
+        O1[PII Protection]
+        O2[Data Masking:<br/>- Phones: +54***456<br/>- Emails: j***@domain.com<br/>- Names in logs: [REDACTED]]
+        O3[Right to Delete:<br/>- User deletion API<br/>- Cascade to all DBs<br/>- Anonymization option]
+        O4[Data Retention:<br/>- Auto-delete after TTL<br/>- Compliance with regulations<br/>- Audit trail preserved]
+    end
+
+    style LAYER1 fill:#ffe1e1
+    style LAYER2 fill:#fff4e1
+    style LAYER3 fill:#e1ffe1
+    style LAYER4 fill:#e1f5ff
+    style LAYER5 fill:#f0e1ff
+    style LAYER6 fill:#ffe1f0
+    style LAYER7 fill:#e1f5ff
+    style LAYER8 fill:#ffe1e1
+    style LAYER9 fill:#e1ffe1

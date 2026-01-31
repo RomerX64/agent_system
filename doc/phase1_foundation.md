@@ -11,37 +11,7 @@ Se estableció la infraestructura base del sistema, priorizando la escalabilidad
 
 ### Diagrama de Componentes (Fase 1)
 
-```mermaid
-graph TD
-    subgraph Docker Host
-        API[FastAPI Service]
-        Worker[ETL Worker]
-
-        subgraph Data Layer
-            DB[(Postgres)]
-            Redis[(Redis)]
-            Qdrant[(Qdrant)]
-            CH[(ClickHouse)]
-        end
-
-        subgraph Observability
-            Prom[Prometheus]
-            Graf[Grafana]
-        end
-    end
-
-    API -->|Async SQLAlchemy| DB
-    API -->|BullMQ/Cache| Redis
-    API -->|Vector Search| Qdrant
-    API -->|Insert Events| CH
-    API -->|Scrape Metrics| Prom
-
-    Worker -->|Sync Data| DB
-    Worker -->|Batch Insert| CH
-    Worker -->|Consume Jobs| Redis
-
-    Prom -->|Visualize| Graf
-```
+![Diagrama: phase1_foundation_diagrama_de_componentes_fase_1_1](./assets/phase1_foundation_diagrama_de_componentes_fase_1_1.png)
 
 ### 1. Infraestructura Core (`app/pc/infrastructure`)
 
