@@ -27,8 +27,8 @@ graph TD
     A3 -->|WebSocket| B3
 
     subgraph PROCESAMIENTO_ASYNC["⚙️ PROCESAMIENTO ASÍNCRONO"]
-        C1[BullMQ Queue<br/>process_text]
-        C2[BullMQ Queue<br/>process_voice]
+        C1[Arq Queue<br/>process_text]
+        C2[Arq Queue<br/>process_voice]
 
         D1[Worker Texto]
         D2[Worker Voz]
@@ -72,8 +72,8 @@ graph TD
     G5 --> H1
 
     subgraph SALIDA_ASYNC["📤 SALIDA ASÍNCRONA"]
-        I1[BullMQ Queue<br/>send_text]
-        I2[BullMQ Queue<br/>send_voice]
+        I1[Arq Queue<br/>send_text]
+        I2[Arq Queue<br/>send_voice]
 
         J1[Worker Send Texto]
         J2[Worker Send Voz]
@@ -325,7 +325,7 @@ graph TD
     subgraph CORE_ENGINE["🔒 CORE ENGINE - Nunca se modifica"]
         A1[FastAPI Base<br/>Webhook handlers<br/>Health checks<br/>Metrics]
 
-        A2[BullMQ Workers<br/>Message processor<br/>Voice processor<br/>Send handlers]
+        A2[Arq Workers<br/>Message processor<br/>Voice processor<br/>Send handlers]
 
         A3[Context Engineer<br/>Burst detector<br/>Summarizer<br/>Memory manager]
 
@@ -477,7 +477,7 @@ graph TD
         A5[Cron Scheduler<br/>Tareas Programadas]
     end
 
-    subgraph QUEUE_LAYER["📬 CAPA DE COLAS - Redis"]
+    subgraph QUEUE_LAYER["📬 CAPA DE COLAS - Redis (Arq)"]
         B1[🔴 HIGH PRIORITY<br/>critical_queue]
         B2[🟡 MEDIUM PRIORITY<br/>standard_queue]
         B3[🟢 LOW PRIORITY<br/>background_queue]
@@ -583,7 +583,7 @@ graph TD
     H4 --> H6
 
     subgraph MONITORING["📈 MONITOREO Y SALUD"]
-        I1[BullMQ Board<br/>Dashboard Web]
+        I1[Arq Dashboard<br/>Dashboard Web]
         I2[Métricas Prometheus]
         I3[Health Checks]
         I4[Alertas Slack/Email]

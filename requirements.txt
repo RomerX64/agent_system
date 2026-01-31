@@ -5,7 +5,9 @@ asyncpg==0.29.0
 pydantic==2.6.1
 pydantic-settings==2.2.1
 redis==5.0.1
-bullmq>=0.18.0
+arq>=0.25.0
+tiktoken>=0.5.2
+google-generativeai>=0.3.2
 qdrant-client>=1.7.3
 langchain==0.1.9
 langgraph==0.0.18
@@ -24,3 +26,5 @@ greenlet==3.0.3
 aiochclient>=2.5.1
 prometheus-client>=0.19.0
 clickhouse-connect>=0.7.0
+structlog>=24.1.0
+fastapi-limiter==0.1.6

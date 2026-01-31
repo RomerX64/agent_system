@@ -1,0 +1,27 @@
+# Reglas del Repositorio (Agent System)
+
+Estas reglas deben ser seguidas por cualquier agente o desarrollador que trabaje en este código.
+
+## 1. Estrategia de LLM y Fallback
+**Regla:** Todo componente que utilice Modelos de Lenguaje (LLM) debe implementar una estrategia de fallback robusta.
+- **Proveedor Principal:** OpenAI (`gpt-4-turbo`, `gpt-4o`, `gpt-4o-mini`).
+- **Proveedor de Respaldo (Fallback):** Google Gemini (`gemini-1.5-pro`, `gemini-1.5-flash`).
+- **Comportamiento:**
+  - Intentar siempre primero con OpenAI.
+  - Capturar excepciones de conexión, timeout o rate limit (pero NO errores de validación de lógica).
+  - En caso de error recuperable, reintentar INMEDIATAMENTE con Gemini usando el modelo equivalente.
+
+## 2. Sistema de Colas (Async)
+**Regla:** Utilizar `ARQ` (Async Redis Queue) para todas las tareas en segundo plano.
+- No utilizar `bullmq` (Node.js) ni `celery` (muy pesado).
+- Definir siempre las tareas en `app/pc/workers/`.
+- Usar nombres de cola tipados desde `app.pc.services.queue.definitions`.
+
+## 3. Gestión de Contexto
+**Regla:** Respetar los límites de tokens definidos en la configuración.
+- Usar `tiktoken` para conteo exacto.
+- No truncar mensajes arbitrariamente; usar las estrategias de `Context Engineer`.
+
+## 4. Estructura de Proyecto
+- `app/pc`: Código del Core de la plataforma (Infraestructura, Servicios Base). NO MODIFICAR para lógica de negocio específica de un cliente.
+- `app/client`: Lógica específica del cliente (Flows, Tools, Configuración).

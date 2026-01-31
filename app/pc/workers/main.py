@@ -1,35 +1,49 @@
-import asyncio
 import logging
-from bullmq import Worker
-from app.core.config import settings
+import os
+from arq.connections import RedisSettings
+from app.pc.infrastructure.config import settings
+from app.pc.workers.analytics import run_analytics_l1, run_analytics_l2, run_analytics_l3
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-async def process_job(job, token):
-    logger.info(f"Processing job {job.id} with data: {job.data}")
-    # Example processing logic
-    await asyncio.sleep(1)
-    logger.info(f"Job {job.id} completed")
-    return {"status": "completed", "result": "success"}
+async def startup(ctx):
+    logger.info("Arq Worker Starting...")
+    # Initialize DB connections or other resources here
+    # ctx["db"] = await DatabaseManager().connect()
 
-async def main():
-    redis_opts = {
-        "host": settings.REDIS_HOST,
-        "port": settings.REDIS_PORT,
-        "password": settings.REDIS_PASSWORD,
-        "db": 0
-    }
+async def shutdown(ctx):
+    logger.info("Arq Worker Shutting down...")
+    # await ctx["db"].close()
+
+class WorkerSettings:
+    """
+    Arq Worker Configuration.
+    Run with: arq app.pc.workers.main.WorkerSettings
+    """
+    redis_settings = RedisSettings(
+        host=settings.REDIS_HOST,
+        port=settings.REDIS_PORT,
+        password=settings.REDIS_PASSWORD
+    )
     
-    worker = Worker("message-queue", process_job, {"connection": redis_opts})
+    # List of jobs to process
+    functions = [
+        run_analytics_l1,
+        run_analytics_l2,
+        run_analytics_l3,
+    ]
     
-    logger.info("Worker started, listening for jobs on 'message-queue'...")
+    on_startup = startup
+    on_shutdown = shutdown
     
-    # Keep the worker running
-    # In a real scenario, you might want more robust signal handling
-    while True:
-        await asyncio.sleep(1)
+    # Retry settings
+    max_tries = 3
+    job_timeout = 60  # seconds
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    # For local development debugging
+    import asyncio
+    from arq import run_worker
+    asyncio.run(run_worker(WorkerSettings))

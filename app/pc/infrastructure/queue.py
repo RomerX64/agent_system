@@ -41,6 +41,26 @@ class QueueService:
             logger.error(f"Failed to add job to {queue_name}: {e}")
             raise
 
+    async def add_repeatable_job(
+        self,
+        queue_name: str,
+        job_name: str,
+        data: Dict[str, Any],
+        cron: str,
+        opts: Optional[Dict[str, Any]] = None
+    ) -> Job:
+        """Add a repeatable job (Cron) to a queue."""
+        try:
+            queue = await self.get_queue(queue_name)
+            opts = opts or {}
+            opts["repeat"] = {"pattern": cron}
+            job = await queue.add(job_name, data, opts)
+            logger.info(f"Repeatable Job {job_name} added to {queue_name} with cron {cron}")
+            return job
+        except Exception as e:
+            logger.error(f"Failed to add repeatable job to {queue_name}: {e}")
+            raise
+
     async def close(self):
         """Close all queue connections."""
         for queue in self.queues.values():

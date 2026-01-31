@@ -1,0 +1,3 @@
+@echo off
+echo Running Logging & ETL verification inside Docker...
+docker compose run --rm api python scripts/verify_logging_etl.py
