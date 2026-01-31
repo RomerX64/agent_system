@@ -53,10 +53,10 @@ _Objetivo: El cerebro del sistema, desacoplado del negocio._
 
 _Objetivo: Medición de calidad y auto-mejora._
 
-- [ ] **Analytics Workers**:
-  - [ ] L1: Clasificación rápida.
-  - [ ] L2: Análisis profundo de calidad (Feedback loop).
-  - [ ] L3: Detección de patrones (Batch processing).
+- [x] **Analytics Workers**:
+  - [x] L1: Clasificación rápida.
+  - [x] L2: Análisis profundo de calidad (Feedback loop).
+  - [x] L3: Detección de patrones (Batch processing).
 
 ## Fase 6: Implementación de Referencia (Negocio: Reservas)
 
