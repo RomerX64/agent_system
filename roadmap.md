@@ -1,84 +1,69 @@
-# Roadmap de Desarrollo
+# Roadmap de Desarrollo - Plataforma Multi-Cliente
 
-Este roadmap sigue una estrategia de **desarrollo por capas**, priorizando la robustez de la infraestructura, la ingesta y la orquestación antes de profundizar en la complejidad de los agentes.
+Este roadmap está alineado con la arquitectura de 8 capas, priorizando la construcción de un **Core Engine** robusto y seguro antes de implementar lógica de negocio específica.
 
-## Fase 1: Cimientos de Datos e Infraestructura (Data Layer)
+## Fase 1: Cimientos de Datos e Infraestructura (Layer 7 & Data)
 
-_Objetivo: Tener todos los almacenes de datos listos y conectados._
+_Objetivo: Infraestructura de almacenamiento lista para alta demanda._
 
-- [ ] **Infraestructura Docker**:
-  - [ ] Configurar ClickHouse y Grafana en `docker-compose.yml`.
-  - [ ] Asegurar persistencia de volúmenes (Postgres, Qdrant, Redis, ClickHouse).
-- [ ] **Schemas de Base de Datos (PostgreSQL)**:
-  - [ ] Tablas Core: `users`, `conversations`, `messages`.
-  - [ ] Tablas Negocio: `products`, `orders`, `order_items`.
-- [ ] **Gestión de Vectores (Qdrant)**:
-  - [ ] Script de inicialización de colecciones (`documents`, `products`).
-  - [ ] Pipeline básico de ingestión de documentos (ETL simple).
-- [ ] **Configuración ClickHouse**:
-  - [ ] Tablas para logs de eventos y métricas de mensajes.
+- [ ] **Persistencia y Analítica**:
+  - [ ] Configurar PostgreSQL (OLTP) y ClickHouse (OLAP).
+  - [ ] Configurar Redis (Cache/Session) y Qdrant (Vector).
+  - [ ] Implementar ETL Pipeline básico (Cron job diario Postgres -> ClickHouse).
+- [ ] **Observabilidad Base**:
+  - [ ] Configurar Grafana + Prometheus.
+  - [ ] Implementar Structured Logging (Layer 7).
 
-## Fase 2: Capa de Ingesta y Seguridad (Ignite Layer)
+## Fase 2: Ingesta, Seguridad y Canales (Layers 1 & 8)
 
-_Objetivo: Recibir miles de mensajes sin saturar la base de datos._
+_Objetivo: Recibir tráfico de forma segura y unificada._
 
-- [ ] **API Gateway & Webhook**:
-  - [ ] Endpoint `/webhook/whatsapp` (FastAPI).
-  - [ ] Validación de firma de WhatsApp (Security).
-- [ ] **Burst Protection**:
-  - [ ] Implementar Rate Limiter por usuario en Redis.
-  - [ ] Implementar **Burst Detector** (Ventana 2s).
-- [ ] **Buffering Strategy**:
-  - [ ] Lógica de acumulación de mensajes en Redis List.
-  - [ ] "Debounce" logic: Agrupar mensajes consecutivos del mismo usuario.
+- [ ] **Perímetro de Seguridad (Layer 8)**:
+  - [ ] Implementar Rate Limiting multinivel (Redis Token Bucket).
+  - [ ] Validaciones de Firma (WhatsApp) y Payload.
+- [ ] **Gateways de Entrada (Layer 1)**:
+  - [ ] Webhook unificado (Texto/Voz).
+  - [ ] Streaming Handler (WebSocket) para llamadas.
+  - [ ] Integración con Whisper (STT) para audios.
 
-## Fase 3: Orquestación Asíncrona (Queue Layer)
+## Fase 3: Gestión de Contexto y Colas (Layers 2 & 4)
 
-_Objetivo: Procesar mensajes en background de forma ordenada._
+_Objetivo: Procesamiento asíncrono y memoria inteligente._
 
-- [ ] **Configuración BullMQ**:
-  - [ ] Definir colas: `ingress_queue`, `agent_processing_queue`, `outgoing_queue`.
-- [ ] **Workers de Infraestructura**:
-  - [ ] **Ingress Worker**: Mueve mensajes de Redis Buffer -> Postgres (Batch insert).
-  - [ ] **Event Bus**: Emitir evento `message.saved` cuando se consolida un mensaje.
+- [ ] **Motor de Colas (Layer 4)**:
+  - [ ] Definir prioridades (Critical, Standard, Background).
+  - [ ] Implementar Workers con estrategias de reintento y DLQ.
+- [ ] **Context Engineer (Layer 2)**:
+  - [ ] Token Counter y Memory Loader.
+  - [ ] Estrategias de compresión (Full, Summary, Window).
+  - [ ] Motor de Resúmenes (Summarizer Worker).
 
-## Fase 4: Motor de Agentes y RAG (Core Engine)
+## Fase 4: Core Engine y Abstracción (Layer 3 & 6)
 
-_Objetivo: Lógica de negocio, RAG y generación de órdenes._
+_Objetivo: El cerebro del sistema, desacoplado del negocio._
 
-- [ ] **LangGraph Setup**:
-  - [ ] Grafo de Estado: `input` -> `router` -> `[rag, properties, order, talk]` -> `response`.
-- [ ] **RAG Module**:
-  - [ ] Retriever de Qdrant para información de productos/servicios.
-- [ ] **Order Module**:
-  - [ ] Tool para consultar stock/precios.
-  - [ ] Tool para crear Orden de Compra (Draft).
-- [ ] **Generador de Respuesta**:
-  - [ ] Prompt construction con contexto recuperado.
+- [ ] **Capa de Abstracción**:
+  - [ ] Interfaces: `IAgent`, `IKnowledge`, `IAction`.
+  - [ ] Plugin Loader para módulos custom.
+- [ ] **Orquestador (LangGraph)**:
+  - [ ] Grafo genérico de estado (Input -> Router -> [Action/RAG] -> Response).
+  - [ ] Sistema de Eventos (Pub/Sub: `intention.detected`, `response.generated`).
 
-## Fase 5: Salida y Simulación (Output Layer)
+## Fase 5: Motor de Analítica (Layer 5)
 
-_Objetivo: Enviar respuestas y probar el sistema localmente._
+_Objetivo: Medición de calidad y auto-mejora._
 
-- [ ] **Mock de WhatsApp**:
-  - [ ] Servicio simple que emula la API de WhatsApp Cloud.
-  - [ ] Interfaz/Endpoint para disparar mensajes de prueba "como si fuera un usuario".
-- [ ] **Outbound Worker**:
-  - [ ] Consumir `outgoing_queue`.
-  - [ ] Rate Limiter de salida (evitar ban de Meta).
-  - [ ] Conexión al Mock (y switch para API Real).
+- [ ] **Analytics Workers**:
+  - [ ] L1: Clasificación rápida.
+  - [ ] L2: Análisis profundo de calidad (Feedback loop).
+  - [ ] L3: Detección de patrones (Batch processing).
 
-## Fase 6: Observabilidad y Analítica
+## Fase 6: Implementación de Referencia (Negocio: Reservas)
 
-_Objetivo: Ver qué está pasando en tiempo real._
+_Objetivo: Demostrar las capacidades del sistema con un caso de uso real._
 
-- [ ] **Logging Pipeline**:
-  - [ ] Decoradores para loguear inputs/outputs de LLM a ClickHouse.
-- [ ] **Grafana Dashboards**:
-  - [ ] Dashboard de "Ingesta" (Rate, Queue size, Latency).
-  - [ ] Dashboard de "Negocio" (Órdenes generadas, Temas RAG).
-
-## Fase 7: Validación de Flujo Completo
-
-- [ ] Pruebas de carga (simular 100 usuarios concurrentes).
-- [ ] Verificación de flujo: Usuario pide producto -> RAG busca -> Agente toma pedido -> Genera Orden.
+- [ ] **Módulo Custom (Example)**:
+  - [ ] Definición de Flujo: "Reservas de Restaurante".
+  - [ ] Herramientas: `create_reservation`, `check_availability`.
+  - [ ] RAG: Menú y políticas cargadas en Qdrant.
+  - [ ] Validación E2E del flujo completo.
