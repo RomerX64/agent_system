@@ -1,0 +1,70 @@
+graph TB
+    PREV[🤖 FROM LLM LAYER]
+    
+    subgraph PERSISTENCE["💾 CAPA DE PERSISTENCIA"]
+        DB1[PostgreSQL OLTP<br/>Hot Data: 30 días<br/>Tables:<br/>- conversations<br/>- messages<br/>- reservations<br/>- users<br/>- agent_states]
+        
+        DB2[ClickHouse OLAP<br/>Cold Data: histórico<br/>Tables:<br/>- messages_log<br/>- events_log<br/>- metrics_log<br/>- analytics_summary<br/>- conversations_archived]
+        
+        DB3[Redis Cache<br/>Temporal data TTL<br/>Keys:<br/>- sessions<br/>- burst_buffer<br/>- rate_limits<br/>- context_cache]
+        
+        DB4[Qdrant Vectors<br/>Knowledge Base<br/>Collections:<br/>- embeddings<br/>- documents<br/>- metadata<br/>- semantic_search]
+    end
+    
+    PREV --> WRITE[Write Transaction]
+    WRITE --> DB1
+    
+    DB1 --> DB3_UPDATE[Update Cache]
+    DB3_UPDATE --> DB3
+    
+    subgraph EVENTS["⚡ EVENT BUS - Redis Pub/Sub"]
+        EV1[conversation.started<br/>Data: user_id, channel<br/>Timestamp: ISO8601]
+        
+        EV2[intention.detected<br/>Data: intent, confidence<br/>Agent: detector]
+        
+        EV3[data.extracted<br/>Data: entities, fields<br/>Completeness: %]
+        
+        EV4[reservation.created<br/>Data: booking_id, details<br/>Status: confirmed]
+        
+        EV5[message.processed<br/>Data: msg_id, tokens<br/>Latency: ms]
+        
+        EV6[conversation.ended<br/>Data: duration, msg_count<br/>Outcome: success/failure]
+        
+        EV7[error.occurred<br/>Data: error_type, stack<br/>Severity: critical/warn]
+    end
+    
+    DB1 --> EV_PUBLISH[Publish Events]
+    EV_PUBLISH --> EV1
+    EV_PUBLISH --> EV2
+    EV_PUBLISH --> EV3
+    EV_PUBLISH --> EV4
+    EV_PUBLISH --> EV5
+    EV_PUBLISH --> EV6
+    EV_PUBLISH --> EV7
+    
+    subgraph SUBSCRIBERS["Event Subscribers"]
+        SUB1[Analytics Service<br/>Subscribe: all events<br/>Action: process metrics]
+        
+        SUB2[Notification Service<br/>Subscribe: reservation.*<br/>Action: send confirmations]
+        
+        SUB3[Audit Logger<br/>Subscribe: *.created, error.*<br/>Action: compliance log]
+        
+        SUB4[ML Pipeline<br/>Subscribe: message.processed<br/>Action: train models]
+    end
+    
+    EV5 --> SUB1
+    EV6 --> SUB1
+    EV4 --> SUB2
+    EV3 --> SUB3
+    EV7 --> SUB3
+    EV5 --> SUB4
+    
+    SUB1 --> NEXT_ANALYTICS[📊 TO ANALYTICS]
+    SUB2 --> NEXT_OUT[📤 TO OUTBOUND]
+    
+    style PERSISTENCE fill:#fff4e1,stroke:#333,stroke-width:2px
+    style EVENTS fill:#d4edda,stroke:#333,stroke-width:2px
+    style SUBSCRIBERS fill:#e1f5ff,stroke:#333,stroke-width:2px
+    style PREV fill:#fff3cd,stroke:#f0ad4e,stroke-width:3px
+    style NEXT_ANALYTICS fill:#fff3cd,stroke:#f0ad4e,stroke-width:3px
+    style NEXT_OUT fill:#fff3cd,stroke:#f0ad4e,stroke-width:3px

@@ -2,8 +2,8 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -20,10 +20,11 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 # Copy requirements
 COPY requirements.txt .
 
-# Install dependencies using uv (much faster)
-RUN uv pip install --system --no-cache-dir --upgrade pip && \
-    uv pip install --system --no-cache-dir -r requirements.txt
+# Install dependencies using uv
+RUN uv pip install --system --no-cache-dir -r requirements.txt
 
+# Copy application
 COPY . .
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Default command
+CMD ["uvicorn", "app.pc.main:app", "--host", "0.0.0.0", "--port", "8000"]

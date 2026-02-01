@@ -1,0 +1,64 @@
+graph TB
+    PREV[🧠 FROM CONTEXT]
+    
+    subgraph AGENTS["🎭 SISTEMA MULTI-AGENTE - LangGraph"]
+        AG1[Agente 1: DETECTOR<br/>Clasifica intención<br/>Output: intent + confidence<br/>Model: GPT-4o-mini]
+        
+        AG2[Agente 2: ORQUESTADOR<br/>Decide flujo completo<br/>Mantiene estado<br/>Graph router]
+        
+        AG3[Agente 3: EXTRACTOR<br/>Extrae entidades<br/>Structured output<br/>JSON schema]
+        
+        AG4[Agente 4: GENERADOR<br/>Crea respuesta final<br/>Natural language<br/>Personality aware]
+        
+        AG5{Necesita<br/>información<br/>externa?}
+        
+        AG6{Datos<br/>completos<br/>para acción?}
+    end
+    
+    PREV --> AG1
+    
+    AG1 --> AG2
+    AG2 --> AG5
+    
+    AG5 -->|Sí, buscar info| RAG1
+    AG5 -->|No| AG3
+    
+    subgraph RAG["📚 RAG - Knowledge Base"]
+        RAG1[Query Processor<br/>Clean + Expand query]
+        RAG2[Qdrant Vector Search<br/>Cosine similarity<br/>top_k = 3]
+        RAG3[Reranker<br/>Relevance threshold: 0.7<br/>Filter results]
+        RAG4[Documents + Metadata<br/>title, content, source<br/>timestamp, tags]
+        RAG5[Cache Results<br/>Redis TTL: 1h<br/>Key: query_hash]
+    end
+    
+    RAG1 --> RAG2
+    RAG2 --> RAG3
+    RAG3 --> RAG4
+    RAG4 --> RAG5
+    RAG5 --> AG2
+    
+    AG2 --> AG3
+    AG3 --> AG6
+    
+    AG6 -->|No, necesita más datos| AG4
+    AG6 -->|Sí, ejecutar| ACTIONS
+    
+    ACTIONS[🎯 TO ACTIONS]
+    AG4 --> LLM[🤖 TO LLM LAYER]
+    
+    subgraph STATE["Estado LangGraph"]
+        ST1[conversation_state<br/>intent, entities<br/>missing_fields]
+        ST2[rag_results<br/>documents, scores<br/>used_in_response]
+        ST3[action_history<br/>executed_actions<br/>results]
+    end
+    
+    AG2 --> ST1
+    RAG5 --> ST2
+    ACTIONS --> ST3
+    
+    style AGENTS fill:#ffe1f0,stroke:#333,stroke-width:2px
+    style RAG fill:#e1ffe1,stroke:#333,stroke-width:2px
+    style STATE fill:#fff4e1,stroke:#333,stroke-width:2px
+    style PREV fill:#fff3cd,stroke:#f0ad4e,stroke-width:3px
+    style ACTIONS fill:#fff3cd,stroke:#f0ad4e,stroke-width:3px
+    style LLM fill:#fff3cd,stroke:#f0ad4e,stroke-width:3px

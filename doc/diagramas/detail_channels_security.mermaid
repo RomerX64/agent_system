@@ -1,0 +1,42 @@
+graph TB
+    subgraph CHANNELS["🎯 CANALES DE ENTRADA"]
+        CH1[📱 WhatsApp Texto<br/>Webhook HTTP POST]
+        CH2[🎙️ WhatsApp Voz<br/>Audio Messages]
+        CH3[📞 Llamadas Telefónicas<br/>Twilio/Vonage WebSocket]
+    end
+    
+    subgraph SECURITY["🛡️ SEGURIDAD PERIMETRAL - 9 Capas"]
+        SEC1[Capa 1: Cloudflare WAF<br/>✓ DDoS Protection<br/>✓ Geo-blocking<br/>✓ Bot Detection]
+        SEC2[Capa 2: Rate Limiting Global<br/>✓ 10K requests/min<br/>✓ Burst: 500/10s<br/>✓ Per-IP throttling]
+        SEC3[Capa 3: Authentication<br/>✓ WhatsApp Signature Verify<br/>✓ JWT Tokens<br/>✓ mTLS for Internal]
+        SEC4[Capa 4: Authorization RBAC<br/>✓ Role-based Access<br/>✓ Permission Matrix<br/>✓ Tenant Isolation]
+        SEC5[Capa 5: Input Validation<br/>✓ JSON Schema<br/>✓ Sanitization<br/>✓ Type Checking]
+    end
+    
+    CH1 --> SEC1
+    CH2 --> SEC1
+    CH3 --> SEC1
+    
+    SEC1 --> SEC2
+    SEC2 --> SEC3
+    SEC3 --> SEC4
+    SEC4 --> SEC5
+    
+    subgraph INGESTION["📥 CAPA DE INGESTION"]
+        ING1[FastAPI Webhooks<br/>/webhook/text<br/>/webhook/audio<br/>/ws/call]
+        ING2[Burst Detector<br/>Consolida msgs < 2s<br/>Evita spam]
+        ING3[Audio Processor<br/>Whisper STT<br/>Multiple formats]
+        ING4[Message Normalizer<br/>UTF-8 encoding<br/>Emoji handling]
+    end
+    
+    SEC5 --> ING1
+    ING1 --> ING2
+    ING2 --> ING3
+    ING3 --> ING4
+    
+    ING4 --> NEXT[📬 A QUEUING SYSTEM]
+    
+    style CHANNELS fill:#e1f5ff,stroke:#333,stroke-width:2px
+    style SECURITY fill:#ffe1e1,stroke:#333,stroke-width:2px
+    style INGESTION fill:#d4edda,stroke:#333,stroke-width:2px
+    style NEXT fill:#fff3cd,stroke:#f0ad4e,stroke-width:3px

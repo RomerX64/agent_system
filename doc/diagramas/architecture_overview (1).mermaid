@@ -1,0 +1,59 @@
+graph TB
+    CHANNELS[🎯 CANALES DE ENTRADA<br/>WhatsApp, Voz, Llamadas]
+    SECURITY[🛡️ SEGURIDAD PERIMETRAL<br/>9 Capas de Protección]
+    INGESTION[📥 CAPA DE INGESTION<br/>Webhooks, Audio, Burst]
+    QUEUING[📬 SISTEMA DE COLAS<br/>ARQ Multi-Priority]
+    WORKERS[⚙️ WORKERS<br/>Procesamiento Paralelo]
+    CONTEXT[🧠 CONTEXT ENGINEER<br/>Memory + Token Strategy]
+    AGENTS[🎭 MULTI-AGENTE<br/>LangGraph 4 Agentes]
+    RAG[📚 RAG<br/>Vector Knowledge Base]
+    CUSTOM[✨ CUSTOM LOGIC<br/>Por Cliente]
+    ACTIONS[🎯 ACCIONES NEGOCIO<br/>Reservas, CRM, APIs]
+    LLM[🤖 LLM LAYER<br/>GPT-4 + Fallbacks]
+    PERSISTENCE[💾 PERSISTENCIA<br/>PostgreSQL + ClickHouse]
+    EVENTS[⚡ EVENT BUS<br/>Redis Pub/Sub]
+    ANALYTICS[📊 ANÁLISIS<br/>3 Niveles + Auto-Mejora]
+    ETL[🔄 ETL PIPELINE<br/>Data Migration]
+    OUTBOUND[📤 SALIDA<br/>WhatsApp + TTS + Jobs]
+    ENCRYPTION[🔒 ENCRIPTACIÓN<br/>At Rest + In Transit]
+    MONITORING[📈 MONITOREO<br/>Grafana + Alerting]
+    DEPLOYMENT[🚀 DEPLOYMENT<br/>Docker Multi-Cliente]
+    
+    CHANNELS --> SECURITY
+    SECURITY --> INGESTION
+    INGESTION --> QUEUING
+    QUEUING --> WORKERS
+    WORKERS --> CONTEXT
+    CONTEXT --> AGENTS
+    AGENTS --> RAG
+    AGENTS --> CUSTOM
+    CUSTOM --> ACTIONS
+    ACTIONS --> LLM
+    AGENTS --> LLM
+    LLM --> PERSISTENCE
+    PERSISTENCE --> EVENTS
+    EVENTS --> ANALYTICS
+    ANALYTICS --> CUSTOM
+    PERSISTENCE --> ETL
+    LLM --> OUTBOUND
+    OUTBOUND --> CHANNELS
+    
+    PERSISTENCE -.-> ENCRYPTION
+    OUTBOUND -.-> ENCRYPTION
+    WORKERS -.-> MONITORING
+    QUEUING -.-> MONITORING
+    LLM -.-> MONITORING
+    
+    DEPLOYMENT -.-> WORKERS
+    DEPLOYMENT -.-> CUSTOM
+    
+    style CHANNELS fill:#e1f5ff,stroke:#333,stroke-width:3px
+    style SECURITY fill:#ffe1e1,stroke:#333,stroke-width:3px
+    style QUEUING fill:#fff4e1,stroke:#333,stroke-width:3px
+    style WORKERS fill:#e1ffe1,stroke:#333,stroke-width:3px
+    style AGENTS fill:#ffe1f0,stroke:#333,stroke-width:3px
+    style LLM fill:#ffe1e1,stroke:#333,stroke-width:3px
+    style PERSISTENCE fill:#fff4e1,stroke:#333,stroke-width:3px
+    style ANALYTICS fill:#e1ffe1,stroke:#333,stroke-width:3px
+    style MONITORING fill:#e1f5ff,stroke:#333,stroke-width:3px
+    style ENCRYPTION fill:#f0e1ff,stroke:#333,stroke-width:3px

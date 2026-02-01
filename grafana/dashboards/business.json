@@ -1,0 +1,77 @@
+{
+  "dashboard": {
+    "title": "Business Dashboard",
+    "tags": ["business", "metrics"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Conversion Rate Trend",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT toStartOfDay(timestamp) as time, avg(success) * 100 as conversion_rate FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 30 DAY GROUP BY time ORDER BY time"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Total Conversations",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT count() as total FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 7 DAY"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Engagement Score",
+        "type": "gauge",
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT avg(message_count) * avg(duration) / 60 as engagement FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 7 DAY"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Daily Active Users",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT toStartOfDay(timestamp) as time, count(DISTINCT user_id) as active_users FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 30 DAY GROUP BY time ORDER BY time"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Success vs Failure",
+        "type": "piechart",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT if(success, 'Success', 'Failure') as outcome, count() as count FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 7 DAY GROUP BY outcome"
+          }
+        ]
+      }
+    ],
+    "refresh": "1m",
+    "schemaVersion": 36,
+    "version": 1
+  }
+}

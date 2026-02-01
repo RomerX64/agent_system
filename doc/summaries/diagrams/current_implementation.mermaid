@@ -1,0 +1,148 @@
+graph TB
+    %% Current Implementation Status - Color Coded
+    %% Green (#90EE90): 100% Implemented
+    %% Yellow (#FFD700): 50-95% Implemented  
+    %% Red (#FF6B6B): 0-30% Implemented
+    %% Gray (#CCCCCC): Future/Not Started (Phase 7+)
+    
+    subgraph "Layer 1: Channels & Ingress"
+        CH1[WhatsApp Business API]:::future
+        CH2[Voice/SMS Channels]:::future
+        CH3[Generic Ingress API<br/>router.py]:::complete
+        CH4[Rate Limiter<br/>fastapi-limiter]:::complete
+    end
+    
+    subgraph "Layer 2: Security & Validation"
+        SEC1[Input Validation<br/>Pydantic Schemas]:::complete
+        SEC2[HMAC Signature Verification]:::notstarted
+        SEC3[Authentication Layer]:::partial
+        SEC4[RBAC Authorization]:::notstarted
+    end
+    
+    subgraph "Layer 3: Context Management"
+        CTX1[Token Counter<br/>token_counter.py]:::complete
+        CTX2[Full Context Strategy]:::complete
+        CTX3[Sliding Window Strategy]:::complete
+        CTX4[Progressive Summary]:::notstarted
+        CTX5[Aggressive Summary]:::notstarted
+        CTX6[Context Optimizer<br/>context_optimizer.py]:::partial
+    end
+    
+    subgraph "Layer 4: Queue System"
+        Q1[Redis Infrastructure]:::complete
+        Q2[ARQ Queue Pool<br/>queue.py]:::complete
+        Q3[Critical Queue]:::complete
+        Q4[Standard Queue]:::complete
+        Q5[Background Queue]:::complete
+        Q6[Failed Queue DLQ]:::partial
+    end
+    
+    subgraph "Layer 5: Workers"
+        W1[Processing Worker<br/>processing.py]:::complete
+        W2[Summarizer Worker<br/>summarizer.py]:::complete
+        W3[Analytics Workers<br/>analytics.py]:::partial
+        W4[ETL Worker<br/>etl.py]:::notstarted
+        W5[Outbound Worker]:::notstarted
+    end
+    
+    subgraph "Layer 6: Core Engine"
+        ENG1[LangGraph Supervisor<br/>supervisor.py]:::complete
+        ENG2[Agent Registry<br/>registry.py]:::complete
+        ENG3[Postgres Checkpointer<br/>checkpoint/]:::complete
+        ENG4[Event Manager<br/>events.py]:::complete
+        ENG5[Interfaces/Protocols<br/>interfaces.py]:::complete
+    end
+    
+    subgraph "Layer 7: Agents"
+        AG1[Restaurant Agent<br/>restaurant/main.py]:::complete
+        AG2[Generic Agent Base]:::complete
+        AG3[Tool Calling System]:::complete
+        AG4[RAG Integration]:::partial
+    end
+    
+    subgraph "Layer 8: Analytics"
+        AN1[Analytics Service<br/>analytics_service.py]:::complete
+        AN2[L1 Rapid Analysis]:::complete
+        AN3[L2 Deep Analysis]:::complete
+        AN4[L3 Pattern Detection]:::complete
+        AN5[Auto-Improvement Engine]:::notstarted
+        AN6[Analytics Workers Auto-Trigger]:::notstarted
+    end
+    
+    subgraph "Infrastructure Layer"
+        INF1[PostgreSQL<br/>database.py]:::complete
+        INF2[Redis<br/>cache.py]:::complete
+        INF3[ClickHouse<br/>analytics.py]:::complete
+        INF4[Qdrant Vector DB<br/>vector.py]:::complete
+        INF5[Prometheus Metrics<br/>monitoring.py]:::complete
+        INF6[Structured Logging<br/>logging_config.py]:::complete
+    end
+    
+    subgraph "Outbound Layer"
+        OUT1[WhatsApp Sender]:::notstarted
+        OUT2[TTS Integration<br/>OpenAI/ElevenLabs]:::notstarted
+        OUT3[SMS Fallback<br/>Twilio]:::notstarted
+        OUT4[Email Fallback]:::notstarted
+        OUT5[Proactive Scheduler]:::future
+    end
+    
+    subgraph "Data Pipeline"
+        ETL1[Daily Batch Job<br/>Postgres→ClickHouse]:::notstarted
+        ETL2[Real-time Stream]:::notstarted
+        ETL3[S3 Archival]:::future
+        ETL4[Data Cleanup]:::notstarted
+    end
+    
+    subgraph "Client Layer"
+        CL1[Custom Graph Definitions<br/>graph/restaurant/]:::complete
+        CL2[Business Tools<br/>tools/]:::complete
+        CL3[Custom DB Models<br/>rdb/]:::complete
+        CL4[Vector Data<br/>vector/seed_data.json]:::complete
+    end
+    
+    %% Flow Connections
+    CH1 -.-> CH3
+    CH2 -.-> CH3
+    CH3 --> SEC1
+    SEC1 --> SEC3
+    SEC3 --> Q2
+    Q2 --> Q3
+    Q2 --> Q4
+    Q2 --> Q5
+    Q3 --> W1
+    Q4 --> W1
+    Q5 --> W2
+    Q5 --> W3
+    W1 --> CTX1
+    CTX1 --> CTX6
+    CTX6 --> ENG1
+    ENG1 --> ENG2
+    ENG2 --> AG1
+    AG1 --> CL2
+    AG1 --> AN1
+    AN1 --> AN2
+    AN1 --> AN3
+    AN1 --> AN4
+    W1 --> ENG4
+    ENG4 --> W3
+    ENG1 --> ENG3
+    ENG3 --> INF1
+    W2 --> INF2
+    AG1 --> INF4
+    AN1 --> INF3
+    W1 -.-> OUT1
+    OUT1 -.-> CH1
+    
+    %% Styling
+    classDef complete fill:#90EE90,stroke:#2E8B57,stroke-width:2px,color:#000
+    classDef partial fill:#FFD700,stroke:#FFA500,stroke-width:2px,color:#000
+    classDef notstarted fill:#FF6B6B,stroke:#DC143C,stroke-width:2px,color:#fff
+    classDef future fill:#CCCCCC,stroke:#808080,stroke-width:2px,color:#000
+    
+    %% Legend
+    subgraph Legend
+        L1[100% Complete]:::complete
+        L2[50-95% Complete]:::partial
+        L3[0-30% Complete]:::notstarted
+        L4[Future/Phase 7+]:::future
+    end

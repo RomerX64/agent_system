@@ -1,0 +1,117 @@
+sequenceDiagram
+    participant User
+    participant Ingress as 📄 router.py<br/>POST /api/v1/ingress/generic
+    participant Schema as 📄 schemas.py<br/>IncomingMessage
+    participant Logger as 📄 logging_config.py<br/>structlog
+    participant Producer as 📄 producer.py<br/>get_queue_pool()
+    participant Redis as Redis<br/>ARQ Queue
+    participant Worker as 📄 processing.py<br/>process_message()
+    participant TokenCtr as 📄 token_counter.py<br/>count_tokens()
+    participant CtxOpt as 📄 context_optimizer.py<br/>optimize_context()
+    participant EventMgr as 📄 events.py<br/>EventManager
+    participant Supervisor as 📄 supervisor.py<br/>create_supervisor_chain()
+    participant Registry as 📄 registry.py<br/>AgentRegistry
+    participant RestAgent as 📄 restaurant/main.py<br/>RestaurantAgent
+    participant Tools as 📄 tools/<br/>check_availability.py
+    participant DB as PostgreSQL<br/>AsyncSession
+    participant Analytics as 📄 analytics_service.py<br/>analyze_l1()
+    participant LLM_Primary as OpenAI GPT-4o-mini
+    participant LLM_Fallback as Google Gemini Flash
+    participant ClickHouse as ClickHouse<br/>Analytics DB
+    
+    %% Step 1: Message Reception
+    User->>Ingress: POST /generic<br/>{message_id, sender_id, channel_type, content}
+    activate Ingress
+    Ingress->>Schema: validate(payload)
+    Schema-->>Ingress: IncomingMessage object
+    
+    %% Step 2: Logging
+    Ingress->>Logger: logger.info("ingress.message_received")
+    Logger-->>Ingress: logged with context
+    
+    %% Step 3: Enqueue
+    Ingress->>Producer: enqueue_job("process_message", payload.dict())
+    Producer->>Redis: RPUSH standard_queue
+    Redis-->>Producer: job_id
+    Producer-->>Ingress: job enqueued
+    Ingress-->>User: 202 {"status": "queued", "message_id": "..."}
+    deactivate Ingress
+    
+    Note over Redis,Worker: ARQ Worker Pool picks up job
+    
+    %% Step 4: Worker Processing
+    Redis->>Worker: dequeue job from standard_queue
+    activate Worker
+    Worker->>Logger: logger.info("worker.processing_start")
+    
+    %% Step 5: Token Counting
+    Worker->>TokenCtr: count_tokens(message_content)
+    TokenCtr-->>Worker: token_count (e.g., 350)
+    
+    %% Step 6: Context Optimization
+    Worker->>CtxOpt: optimize_context(conversation_history, token_count)
+    CtxOpt-->>Worker: optimized_context (FullContext strategy)
+    
+    %% Step 7: Emit Event
+    Worker->>EventMgr: emit("conversation.started", data)
+    EventMgr->>Redis: PUBLISH event_channel
+    
+    %% Step 8: Supervisor Chain
+    Worker->>Supervisor: invoke(messages, llm)
+    activate Supervisor
+    Supervisor->>Registry: AgentRegistry.list_agents()
+    Registry-->>Supervisor: [RestaurantAgent]
+    
+    Supervisor->>RestAgent: select agent based on context
+    activate RestAgent
+    Note over Supervisor,RestAgent: LangGraph decides: "restaurant_agent"
+    
+    %% Step 9: Agent Processing
+    RestAgent->>RestAgent: process_message(user_input)
+    RestAgent->>Tools: check_availability(date, time, guests)
+    activate Tools
+    Tools->>DB: SELECT * FROM tables WHERE...
+    DB-->>Tools: available_tables
+    Tools-->>RestAgent: {"available": true, "tables": [...]}
+    deactivate Tools
+    
+    RestAgent-->>Supervisor: agent_response
+    deactivate RestAgent
+    Supervisor-->>Worker: {"next": "FINISH", "response": "..."}
+    deactivate Supervisor
+    
+    %% Step 10: Emit Conversation End
+    Worker->>EventMgr: emit("conversation.ended", {user_id, duration})
+    EventMgr->>Redis: PUBLISH analytics_channel
+    
+    Worker->>Logger: logger.info("worker.processing_complete")
+    deactivate Worker
+    
+    Note over EventMgr,Analytics: Analytics L1 Auto-Triggered by Event
+    
+    %% Step 11: Analytics L1
+    EventMgr->>Analytics: trigger analyze_l1(user_id, duration, log)
+    activate Analytics
+    Analytics->>Analytics: format PROMPT_ANALYTICS_L1
+    
+    %% Step 12: LLM Fallback Strategy
+    Analytics->>LLM_Primary: chat.completions.create(model="gpt-4o-mini")
+    alt Primary Success
+        LLM_Primary-->>Analytics: {"sentiment": "positive", "success": true}
+    else Primary Fails (timeout/rate limit)
+        LLM_Primary--xAnalytics: TimeoutError
+        Analytics->>LLM_Fallback: generate_content_async(model="gemini-1.5-flash")
+        LLM_Fallback-->>Analytics: {"sentiment": "positive", "success": true}
+    end
+    
+    %% Step 13: Store Analytics
+    Analytics->>ClickHouse: INSERT INTO analytics_basic
+    ClickHouse-->>Analytics: stored
+    
+    Analytics->>Logger: logger.info("analytics.l1_complete")
+    deactivate Analytics
+    
+    Note over Analytics: If success_rate < 80%, L2 analysis triggered
+    
+    %% Legend
+    Note over User,ClickHouse: ✅ Fully Implemented Flow<br/>🟡 Outbound response not yet wired<br/>Key Files: router.py (L10-36), processing.py, analytics_service.py (L45-95)

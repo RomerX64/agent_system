@@ -1,0 +1,76 @@
+graph TB
+    PREV[🎯 FROM ACTIONS/AGENTS]
+    
+    subgraph LLM["🤖 LLM LAYER - Security + Fallbacks"]
+        LLM1[Capa 6: Prompt Injection Defense<br/>✓ Input sanitization<br/>✓ Delimiter wrapping<br/>✓ Instruction isolation]
+        
+        LLM2[Rate Limiter<br/>Algorithm: Token Bucket<br/>Redis-based<br/>Per-tenant limits]
+        
+        LLM3{Model Pool<br/>Selector<br/>Health check}
+        
+        LLM4[Primary: OpenAI GPT-4<br/>Limit: 100 req/min<br/>Timeout: 30s<br/>Cost: $$$]
+        
+        LLM5[Fallback 1: Gemini Pro<br/>Limit: 60 req/min<br/>Timeout: 25s<br/>Cost: $$]
+        
+        LLM6[Fallback 2: GPT-4o-mini<br/>Limit: 200 req/min<br/>Timeout: 20s<br/>Cost: $]
+        
+        LLM7[Fallback 3: Claude Haiku<br/>Limit: 100 req/min<br/>Timeout: 25s<br/>Cost: $$]
+        
+        LLM8{Response<br/>Success?}
+        
+        LLM9[✅ Valid Response<br/>Status: 200<br/>Content: Present]
+        
+        LLM10[❌ Failure<br/>Timeout/Error/Rate limit]
+        
+        LLM11[Immediate Feedback<br/>Send: Déjame revisar...<br/>WhatsApp typing indicator<br/>User reassurance]
+        
+        LLM12[Capa 7: Output Validation<br/>✓ Anti-leakage check<br/>✓ PII redaction<br/>✓ Length limits]
+    end
+    
+    PREV --> LLM1
+    LLM1 --> LLM2
+    
+    LLM2 --> LIMIT{Rate limit<br/>OK?}
+    LIMIT -->|No| QUEUE[Queue for retry<br/>Wait time: 1-60s<br/>Priority-based]
+    LIMIT -->|Yes| LLM3
+    
+    LLM3 --> LLM4
+    
+    LLM4 --> LLM8
+    
+    LLM8 -->|No| LLM10
+    LLM10 --> LLM11
+    LLM11 --> LLM5
+    
+    LLM5 --> LLM8
+    LLM8 -->|No from Gemini| LLM6
+    LLM6 --> LLM8
+    LLM8 -->|No from mini| LLM7
+    LLM7 --> LLM8
+    
+    LLM8 -->|Yes| LLM9
+    LLM9 --> LLM12
+    
+    LLM12 --> VALID{Output<br/>valid?}
+    VALID -->|No| REJECT[Reject response<br/>Log incident<br/>Try fallback]
+    VALID -->|Yes| NEXT
+    
+    REJECT --> LLM5
+    
+    NEXT[💾 TO PERSISTENCE]
+    
+    subgraph MONITORING_LLM["Monitoreo LLM"]
+        MON1[Token Usage Tracker<br/>Input + Output<br/>Cost calculation]
+        MON2[Latency Monitor<br/>P50, P95, P99<br/>Alert > 5s]
+        MON3[Error Rate<br/>Track by model<br/>Alert > 5%]
+    end
+    
+    LLM4 --> MON1
+    LLM5 --> MON1
+    LLM4 --> MON2
+    LLM8 --> MON3
+    
+    style LLM fill:#ffe1e1,stroke:#333,stroke-width:2px
+    style MONITORING_LLM fill:#e1f5ff,stroke:#333,stroke-width:2px
+    style PREV fill:#fff3cd,stroke:#f0ad4e,stroke-width:3px
+    style NEXT fill:#fff3cd,stroke:#f0ad4e,stroke-width:3px

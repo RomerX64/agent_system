@@ -1,0 +1,171 @@
+graph TB
+    subgraph MONITORING["📈 CAPA 9: MONITOREO & ALERTING"]
+        MON_MAIN[Observability Stack<br/>Metrics + Logs + Traces<br/>Real-time monitoring]
+    end
+    
+    subgraph METRICS["📊 Metrics Collection"]
+        MET1[Prometheus<br/>Time-series database<br/>Scrape interval: 15s<br/>Retention: 90 days]
+        
+        MET2[Custom Exporters<br/>PostgreSQL metrics<br/>Redis metrics<br/>App-specific KPIs]
+        
+        MET3[Business Metrics<br/>Conversations/hour<br/>Success rate<br/>Average response time<br/>Revenue per conversation]
+        
+        MET4[Infrastructure Metrics<br/>CPU, Memory, Disk<br/>Network throughput<br/>Container health]
+    end
+    
+    MON_MAIN --> MET1
+    MET1 --> MET2
+    MET1 --> MET3
+    MET1 --> MET4
+    
+    subgraph DASHBOARDS["📺 Dashboards - Grafana"]
+        DASH1[Real-time Operations<br/>Live message flow<br/>Queue depths<br/>Worker utilization<br/>Auto-refresh: 5s]
+        
+        DASH2[Business Intelligence<br/>Daily active users<br/>Conversion funnel<br/>Revenue tracking<br/>Customer satisfaction]
+        
+        DASH3[Performance Dashboard<br/>Latency percentiles<br/>Error rates<br/>LLM token usage<br/>Cost analysis]
+        
+        DASH4[Security Dashboard<br/>Failed auth attempts<br/>Rate limit hits<br/>Suspicious activity<br/>Compliance status]
+        
+        DASH5[Per-Tenant Dashboards<br/>Isolated metrics<br/>Custom KPIs<br/>Client portal access]
+    end
+    
+    MET1 --> DASH1
+    MET3 --> DASH2
+    MET1 --> DASH3
+    MET1 --> DASH4
+    MET3 --> DASH5
+    
+    subgraph ALERTING["🚨 Alerting System"]
+        ALERT1[Alert Manager<br/>Prometheus AlertManager<br/>Deduplication<br/>Grouping rules]
+        
+        ALERT2[Severity Levels<br/>CRITICAL: Immediate action<br/>WARNING: Review needed<br/>INFO: Notification only]
+        
+        ALERT3[Alert Rules<br/>Error rate > 5%<br/>Latency p95 > 5s<br/>Queue depth > 1000<br/>Success rate < 80%]
+        
+        ALERT4[Notification Channels<br/>Slack: All alerts<br/>Email: Critical only<br/>PagerDuty: On-call rotation<br/>SMS: P1 incidents]
+    end
+    
+    MET1 --> ALERT1
+    ALERT1 --> ALERT2
+    ALERT2 --> ALERT3
+    ALERT3 --> ALERT4
+    
+    subgraph LOGS["📝 Centralized Logging"]
+        LOG1[Log Aggregation<br/>Fluentd/Fluent Bit<br/>Collect from all services<br/>Structured JSON logs]
+        
+        LOG2[Log Storage<br/>Elasticsearch/Loki<br/>Retention: 30 days hot<br/>90 days archived]
+        
+        LOG3[Log Levels<br/>DEBUG: Development<br/>INFO: Normal operations<br/>WARN: Potential issues<br/>ERROR: Failures<br/>CRITICAL: System down]
+        
+        LOG4[Log Search<br/>Kibana/Grafana Loki<br/>Full-text search<br/>Regex patterns<br/>Trace correlation]
+    end
+    
+    MON_MAIN --> LOG1
+    LOG1 --> LOG2
+    LOG2 --> LOG3
+    LOG2 --> LOG4
+    
+    subgraph TRACING["🔍 Distributed Tracing"]
+        TRACE1[OpenTelemetry<br/>Auto-instrumentation<br/>Manual spans<br/>Context propagation]
+        
+        TRACE2[Trace Storage<br/>Jaeger/Tempo<br/>Trace retention: 7 days<br/>Sampling: 10%]
+        
+        TRACE3[Trace Analysis<br/>Request flow visualization<br/>Bottleneck detection<br/>Error root cause<br/>Latency breakdown]
+        
+        TRACE4[Service Map<br/>Dependency graph<br/>Call relationships<br/>Health indicators]
+    end
+    
+    MON_MAIN --> TRACE1
+    TRACE1 --> TRACE2
+    TRACE2 --> TRACE3
+    TRACE3 --> TRACE4
+    
+    subgraph AUDIT_LOGS["📋 Audit & Security Logs"]
+        AUD1[Security Events<br/>Authentication attempts<br/>Authorization failures<br/>Privilege escalations<br/>Config changes]
+        
+        AUD2[Compliance Logs<br/>Data access logs<br/>PII access tracking<br/>Retention: 7 years<br/>Immutable storage]
+        
+        AUD3[SIEM Integration<br/>Splunk/Elastic SIEM<br/>Threat detection<br/>Incident response<br/>Forensics]
+        
+        AUD4[Compliance Reports<br/>Auto-generated reports<br/>GDPR access logs<br/>SOC 2 evidence<br/>Audit trails]
+    end
+    
+    LOG1 --> AUD1
+    AUD1 --> AUD2
+    AUD2 --> AUD3
+    AUD3 --> AUD4
+    
+    subgraph ANOMALY["🤖 Anomaly Detection"]
+        ANOM1[Pattern Recognition<br/>Machine learning models<br/>Baseline establishment<br/>Deviation alerts]
+        
+        ANOM2[Behavioral Analysis<br/>Unusual traffic patterns<br/>Abnormal error rates<br/>Suspicious access<br/>Resource anomalies]
+        
+        ANOM3[Auto-Response<br/>Rate limit adjustment<br/>Block suspicious IPs<br/>Scale resources<br/>Trigger runbooks]
+        
+        ANOM4[Manual Review Queue<br/>False positive tracking<br/>Model retraining<br/>Feedback loop]
+    end
+    
+    MET1 --> ANOM1
+    LOG2 --> ANOM1
+    ANOM1 --> ANOM2
+    ANOM2 --> ANOM3
+    ANOM3 --> ANOM4
+    
+    subgraph HEALTH_CHECKS["💚 Health Checks"]
+        HEALTH1[Liveness Probes<br/>Is service running?<br/>HTTP /health endpoint<br/>Kubernetes integration]
+        
+        HEALTH2[Readiness Probes<br/>Can handle traffic?<br/>Database connected?<br/>Dependencies healthy?]
+        
+        HEALTH3[Startup Probes<br/>Initial boot check<br/>Slow-start apps<br/>Avoid premature kill]
+        
+        HEALTH4[Deep Health Checks<br/>End-to-end tests<br/>Synthetic transactions<br/>Cron: Every 5 min]
+    end
+    
+    MON_MAIN --> HEALTH1
+    HEALTH1 --> HEALTH2
+    HEALTH2 --> HEALTH3
+    HEALTH3 --> HEALTH4
+    
+    subgraph COST_MONITORING["💰 Cost Monitoring"]
+        COST1[LLM Token Tracking<br/>Per-model usage<br/>Per-tenant costs<br/>Budget alerts]
+        
+        COST2[Infrastructure Costs<br/>Cloud provider bills<br/>Database costs<br/>Storage costs<br/>Network egress]
+        
+        COST3[Cost Optimization<br/>Identify waste<br/>Right-sizing<br/>Reserved instances<br/>Spot instances]
+        
+        COST4[Chargeback Reports<br/>Per-tenant invoicing<br/>Usage-based pricing<br/>Cost allocation]
+    end
+    
+    MET1 --> COST1
+    MET4 --> COST2
+    COST1 --> COST3
+    COST2 --> COST3
+    COST3 --> COST4
+    
+    subgraph INCIDENT["🆘 Incident Management"]
+        INC1[Incident Detection<br/>Alert correlation<br/>Severity assessment<br/>Auto-ticket creation]
+        
+        INC2[On-call Rotation<br/>PagerDuty schedule<br/>Escalation policy<br/>24/7 coverage]
+        
+        INC3[Runbooks<br/>Automated remediation<br/>Step-by-step guides<br/>Rollback procedures]
+        
+        INC4[Post-mortem<br/>Root cause analysis<br/>Action items<br/>Knowledge base update]
+    end
+    
+    ALERT4 --> INC1
+    INC1 --> INC2
+    INC2 --> INC3
+    INC3 --> INC4
+    
+    style MONITORING fill:#e1f5ff,stroke:#333,stroke-width:3px
+    style METRICS fill:#fff4e1,stroke:#333,stroke-width:2px
+    style DASHBOARDS fill:#d4edda,stroke:#333,stroke-width:2px
+    style ALERTING fill:#ffe1e1,stroke:#333,stroke-width:2px
+    style LOGS fill:#f0e1ff,stroke:#333,stroke-width:2px
+    style TRACING fill:#e1ffe1,stroke:#333,stroke-width:2px
+    style AUDIT_LOGS fill:#fff3cd,stroke:#333,stroke-width:2px
+    style ANOMALY fill:#ffe1f0,stroke:#333,stroke-width:2px
+    style HEALTH_CHECKS fill:#d4edda,stroke:#333,stroke-width:2px
+    style COST_MONITORING fill:#fff4e1,stroke:#333,stroke-width:2px
+    style INCIDENT fill:#ffe1e1,stroke:#333,stroke-width:2px

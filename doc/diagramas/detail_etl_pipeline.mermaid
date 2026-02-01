@@ -1,0 +1,114 @@
+graph TB
+    subgraph ETL["🔄 ETL PIPELINE"]
+        ETL1[Daily Migration Job<br/>Cron: 03:00 AM UTC<br/>Duration: ~30 min<br/>Source: PostgreSQL]
+        
+        ETL2[Real-time Stream<br/>Event-driven<br/>Batch window: 10s<br/>Source: Redis Pub/Sub]
+        
+        ETL3[Data Cleanup<br/>Archive old data<br/>Delete migrated records<br/>Vacuum tables]
+    end
+    
+    subgraph SOURCE["📊 Source: PostgreSQL"]
+        PG1[conversations<br/>WHERE updated_at < NOW - 30 days]
+        
+        PG2[messages<br/>WHERE created_at < NOW - 30 days]
+        
+        PG3[reservations<br/>WHERE status = 'completed'<br/>AND created_at < NOW - 30 days]
+        
+        PG4[analytics_l1<br/>All processed records]
+    end
+    
+    ETL1 --> SELECT[SELECT Data<br/>Read in batches<br/>Batch size: 10K rows]
+    
+    SELECT --> PG1
+    SELECT --> PG2
+    SELECT --> PG3
+    SELECT --> PG4
+    
+    PG1 --> TRANSFORM
+    PG2 --> TRANSFORM
+    PG3 --> TRANSFORM
+    PG4 --> TRANSFORM
+    
+    subgraph TRANSFORM["🔧 Transformation Layer"]
+        T1[Data Enrichment<br/>Add calculated fields<br/>Denormalize joins]
+        
+        T2[Data Cleaning<br/>Remove PII if needed<br/>Sanitize text]
+        
+        T3[Format Conversion<br/>JSON → Columnar<br/>Optimize for analytics]
+        
+        T4[Partitioning<br/>By date<br/>By tenant_id]
+    end
+    
+    TRANSFORM --> T1
+    T1 --> T2
+    T2 --> T3
+    T3 --> T4
+    
+    subgraph DESTINATION["📥 Destination: ClickHouse"]
+        CH1[messages_log<br/>Partitioned by month<br/>Order by timestamp]
+        
+        CH2[conversations_archived<br/>Partitioned by date<br/>Order by tenant_id, date]
+        
+        CH3[events_log<br/>Partitioned by event_type<br/>Order by timestamp]
+        
+        CH4[analytics_summary<br/>Materialized view<br/>Pre-aggregated metrics]
+    end
+    
+    T4 --> LOAD[LOAD Data<br/>Batch insert<br/>Async mode]
+    
+    LOAD --> CH1
+    LOAD --> CH2
+    LOAD --> CH3
+    LOAD --> CH4
+    
+    CH1 --> VERIFY{Data<br/>integrity<br/>OK?}
+    CH2 --> VERIFY
+    CH3 --> VERIFY
+    CH4 --> VERIFY
+    
+    VERIFY -->|Yes| ETL3
+    VERIFY -->|No| ROLLBACK[Rollback<br/>Alert team<br/>Retry]
+    
+    ETL3 --> ARCHIVE[Archive to S3<br/>Compress: gzip<br/>Retention: 7 years]
+    
+    ETL3 --> DELETE[Delete from PostgreSQL<br/>After verification<br/>Soft delete first]
+    
+    ETL3 --> VACUUM[VACUUM PostgreSQL<br/>Reclaim space<br/>Update statistics]
+    
+    subgraph REALTIME["⚡ Real-time Stream"]
+        RT1[Redis Pub/Sub<br/>Subscribe to events]
+        
+        RT2[Micro-batch Accumulator<br/>Window: 10 seconds<br/>Max size: 1000 events]
+        
+        RT3[Stream Processor<br/>Filter + Transform<br/>Deduplicate]
+        
+        RT4[Bulk Insert ClickHouse<br/>Async writes<br/>No blocking]
+    end
+    
+    ETL2 --> RT1
+    RT1 --> RT2
+    RT2 --> RT3
+    RT3 --> RT4
+    RT4 --> CH3
+    
+    subgraph MONITORING_ETL["📊 ETL Monitoring"]
+        MON1[Row Count Validation<br/>Source vs Destination<br/>Must match 100%]
+        
+        MON2[Latency Tracking<br/>End-to-end time<br/>Alert if > 1 hour]
+        
+        MON3[Error Rate<br/>Failed batches<br/>Alert if > 0.1%]
+        
+        MON4[Data Quality Checks<br/>NULL values<br/>Duplicate detection]
+    end
+    
+    LOAD --> MON1
+    ETL1 --> MON2
+    VERIFY --> MON3
+    T2 --> MON4
+    
+    style ETL fill:#fff4e1,stroke:#333,stroke-width:2px
+    style SOURCE fill:#e1f5ff,stroke:#333,stroke-width:2px
+    style TRANSFORM fill:#d4edda,stroke:#333,stroke-width:2px
+    style DESTINATION fill:#ffe1e1,stroke:#333,stroke-width:2px
+    style REALTIME fill:#f0e1ff,stroke:#333,stroke-width:2px
+    style MONITORING_ETL fill:#e1ffe1,stroke:#333,stroke-width:2px

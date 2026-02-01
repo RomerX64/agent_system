@@ -1,21 +1,35 @@
 import logging
 import os
 from arq.connections import RedisSettings
+from arq.cron import cron
 from app.pc.infrastructure.config import settings
-from app.pc.workers.analytics import run_analytics_l1, run_analytics_l2, run_analytics_l3
+from app.pc.workers.analytics import (
+    run_analytics_l1, 
+    run_analytics_l2, 
+    run_analytics_l3, 
+    run_analytics_l3_daily
+)
 from app.pc.workers.processing import process_message
+from core.events import EventManager
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+# Initialize global EventManager
+from core import events
+events.event_manager = EventManager(settings.REDIS_URL)
+
 async def startup(ctx):
     logger.info("Arq Worker Starting...")
+    logger.info(f"EventManager initialized with Redis: {settings.REDIS_URL}")
     # Initialize DB connections or other resources here
     # ctx["db"] = await DatabaseManager().connect()
 
 async def shutdown(ctx):
     logger.info("Arq Worker Shutting down...")
+    # Close EventManager connection
+    await events.event_manager.close()
     # await ctx["db"].close()
 
 class WorkerSettings:
@@ -35,6 +49,11 @@ class WorkerSettings:
         run_analytics_l2,
         run_analytics_l3,
         process_message,
+    ]
+    
+    # Cron jobs for scheduled tasks
+    cron_jobs = [
+        cron(run_analytics_l3_daily, hour=3, minute=0, run_at_startup=False)
     ]
     
     on_startup = startup

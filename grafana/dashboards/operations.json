@@ -1,0 +1,82 @@
+{
+  "dashboard": {
+    "title": "Operations Dashboard",
+    "tags": ["operations", "monitoring"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Messages per Hour",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT toStartOfHour(timestamp) as time, count() as messages FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR GROUP BY time ORDER BY time"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Success Rate (24h)",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT avg(success) * 100 as success_rate FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "Average Response Time",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT avg(duration) as avg_duration FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Sentiment Distribution",
+        "type": "piechart",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT sentiment, count() as count FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR GROUP BY sentiment"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Top Issues",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT arrayJoin(key_issues) as issue, count() as occurrences FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR AND length(key_issues) > 0 GROUP BY issue ORDER BY occurrences DESC LIMIT 10"
+          }
+        ]
+      }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 36,
+    "version": 1
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "dashboard": {
+    "title": "Performance Dashboard",
+    "tags": ["performance", "latency"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Response Time Distribution",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT toStartOfHour(timestamp) as time, quantile(0.5)(duration) as p50, quantile(0.95)(duration) as p95, quantile(0.99)(duration) as p99 FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR GROUP BY time ORDER BY time"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Average Duration (p50)",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT quantile(0.5)(duration) as p50 FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "p95 Latency",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT quantile(0.95)(duration) as p95 FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 3, "color": "yellow"},
+                {"value": 5, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Confidence Score Distribution",
+        "type": "histogram",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT confidence_score FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR AND confidence_score > 0"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Message Count per Conversation",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "datasource": "ClickHouse",
+            "rawSql": "SELECT toStartOfHour(timestamp) as time, avg(message_count) as avg_messages FROM agent_system_analytics.analytics_basic WHERE timestamp >= now() - INTERVAL 24 HOUR GROUP BY time ORDER BY time"
+          }
+        ]
+      }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 36,
+    "version": 1
+  }
+}

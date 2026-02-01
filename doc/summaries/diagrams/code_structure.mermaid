@@ -1,0 +1,253 @@
+graph TB
+    %% Real Code Structure with Critical Files & Dependencies
+    
+    ROOT[agent_system/]
+    
+    %% App Layer
+    APP[app/]
+    ROOT --> APP
+    
+    subgraph "Platform Core (app/pc/)"
+        PC[pc/]
+        APP --> PC
+        
+        subgraph "API Layer"
+            API[api/]
+            PC --> API
+            API_V1[v1/]
+            API --> API_V1
+            API_INGRESS[ingress/]
+            API_V1 --> API_INGRESS
+            ROUTER[📄 router.py<br/>POST /generic<br/>Status: 202]:::complete
+            API_INGRESS --> ROUTER
+            SCHEMAS[📄 schemas.py<br/>IncomingMessage]:::complete
+            API_INGRESS --> SCHEMAS
+        end
+        
+        subgraph "Infrastructure"
+            INFRA[infrastructure/]
+            PC --> INFRA
+            
+            DB_DIR[database/]
+            INFRA --> DB_DIR
+            DB_FILE[📄 database.py<br/>AsyncSession]:::complete
+            DB_DIR --> DB_FILE
+            
+            CACHE_DIR[cache/]
+            INFRA --> CACHE_DIR
+            CACHE_FILE[📄 cache.py<br/>Redis Client]:::complete
+            CACHE_DIR --> CACHE_FILE
+            
+            VECTOR_DIR[vector/]
+            INFRA --> VECTOR_DIR
+            VECTOR_FILE[📄 vector.py<br/>Qdrant Client]:::complete
+            VECTOR_DIR --> VECTOR_FILE
+            
+            EXT_DIR[external/]
+            INFRA --> EXT_DIR
+            EXT_MISSING[❌ whatsapp.py<br/>❌ twilio.py<br/>❌ tts.py]:::missing
+            EXT_DIR --> EXT_MISSING
+            
+            ANALYTICS_INFRA[📄 analytics.py<br/>ClickHouse Client]:::complete
+            INFRA --> ANALYTICS_INFRA
+            
+            QUEUE_INFRA[📄 queue.py<br/>ArqRedis Pool]:::complete
+            INFRA --> QUEUE_INFRA
+            
+            LOGGING[📄 logging_config.py<br/>structlog Setup]:::complete
+            INFRA --> LOGGING
+            
+            MONITORING[📄 monitoring.py<br/>Prometheus Metrics]:::complete
+            INFRA --> MONITORING
+        end
+        
+        subgraph "Services"
+            SVC[services/]
+            PC --> SVC
+            
+            CONTEXT_SVC[context/]
+            SVC --> CONTEXT_SVC
+            TOKEN_CTR[📄 token_counter.py<br/>tiktoken]:::complete
+            CONTEXT_SVC --> TOKEN_CTR
+            OPT[📄 context_optimizer.py<br/>Strategy Pattern]:::partial
+            CONTEXT_SVC --> OPT
+            STRAT[📄 strategies.py<br/>Full, Sliding]:::partial
+            CONTEXT_SVC --> STRAT
+            
+            QUEUE_SVC[queue/]
+            SVC --> QUEUE_SVC
+            PRODUCER[📄 producer.py<br/>enqueue_job()]:::complete
+            QUEUE_SVC --> PRODUCER
+            
+            ANALYTICS_SVC[📄 analytics_service.py<br/>L1/L2/L3 + Fallback]:::complete
+            SVC --> ANALYTICS_SVC
+            
+            STT_SVC[stt/]
+            SVC --> STT_SVC
+            STT_STRAT[📄 strategy.py<br/>Whisper Pattern]:::complete
+            STT_SVC --> STT_STRAT
+        end
+        
+        subgraph "Workers"
+            WORKERS[workers/]
+            PC --> WORKERS
+            
+            PROC_WORKER[📄 processing.py<br/>process_message()]:::complete
+            WORKERS --> PROC_WORKER
+            
+            SUM_WORKER[📄 summarizer.py<br/>OpenAI→Gemini]:::complete
+            WORKERS --> SUM_WORKER
+            
+            ANA_WORKER[📄 analytics.py<br/>L1/L2/L3 Jobs]:::partial
+            WORKERS --> ANA_WORKER
+            
+            ETL_WORKER[📄 etl.py<br/>Placeholder]:::missing
+            WORKERS --> ETL_WORKER
+            
+            OUT_WORKER[❌ outbound.py<br/>Missing]:::missing
+            WORKERS --> OUT_WORKER
+        end
+        
+        PC_MAIN[📄 main.py<br/>FastAPI App]:::complete
+        PC --> PC_MAIN
+    end
+    
+    subgraph "Client Logic (app/client/)"
+        CLIENT[client/]
+        APP --> CLIENT
+        
+        CLIENT_GRAPH[graph/]
+        CLIENT --> CLIENT_GRAPH
+        REST_GRAPH[restaurant/]
+        CLIENT_GRAPH --> REST_GRAPH
+        REST_MAIN[📄 main.py<br/>RestaurantAgent]:::complete
+        REST_GRAPH --> REST_MAIN
+        
+        CLIENT_TOOLS[tools/]
+        CLIENT --> CLIENT_TOOLS
+        TOOL_CHECK[📄 check_availability.py]:::complete
+        CLIENT_TOOLS --> TOOL_CHECK
+        TOOL_CREATE[📄 create_reservation.py]:::complete
+        CLIENT_TOOLS --> TOOL_CREATE
+        TOOL_CANCEL[📄 cancel_reservation.py]:::complete
+        CLIENT_TOOLS --> TOOL_CANCEL
+        TOOL_SEARCH[📄 search_menu.py]:::complete
+        CLIENT_TOOLS --> TOOL_SEARCH
+        
+        CLIENT_RDB[rdb/]
+        CLIENT --> CLIENT_RDB
+        MODELS_REST[📄 models.py<br/>Table, Reservation]:::complete
+        CLIENT_RDB --> MODELS_REST
+        
+        CLIENT_VECTOR[vector/]
+        CLIENT --> CLIENT_VECTOR
+        SEED_DATA[📄 seed_data.json<br/>Restaurant Data]:::complete
+        CLIENT_VECTOR --> SEED_DATA
+    end
+    
+    %% Core Layer
+    CORE[core/]
+    ROOT --> CORE
+    
+    subgraph "Core Engine"
+        ABSTRACTION[abstraction/]
+        CORE --> ABSTRACTION
+        INTERFACES[📄 interfaces.py<br/>IAgent, ITool, IMemory]:::complete
+        ABSTRACTION --> INTERFACES
+        
+        AGENTS_DIR[agents/]
+        CORE --> AGENTS_DIR
+        REGISTRY[📄 registry.py<br/>AgentRegistry]:::complete
+        AGENTS_DIR --> REGISTRY
+        
+        ENGINE[engine/]
+        CORE --> ENGINE
+        SUPERVISOR[📄 supervisor.py<br/>LangGraph Supervisor]:::complete
+        ENGINE --> SUPERVISOR
+        GRAPH_ENGINE[📄 graph.py<br/>StateGraph Builder]:::complete
+        ENGINE --> GRAPH_ENGINE
+        
+        CHECKPOINT[checkpoint/]
+        ENGINE --> CHECKPOINT
+        PG_SAVER[📄 postgres_saver.py<br/>AsyncPostgresSaver]:::complete
+        CHECKPOINT --> PG_SAVER
+        
+        DB_PLACEHOLDER[📄 db_placeholder.py<br/>ETL Placeholder]:::missing
+        ENGINE --> DB_PLACEHOLDER
+        
+        PROCESSING[processing/]
+        CORE --> PROCESSING
+        PROCESSOR[📄 processor.py<br/>Message Processor]:::complete
+        PROCESSING --> PROCESSOR
+        
+        PROMPTS[prompts/]
+        CORE --> PROMPTS
+        ANA_PROMPTS[📄 analytics.py<br/>L1/L2/L3 Prompts]:::complete
+        PROMPTS --> ANA_PROMPTS
+        
+        EVENTS[📄 events.py<br/>Redis Pub/Sub]:::complete
+        CORE --> EVENTS
+    end
+    
+    %% Scripts
+    SCRIPTS[scripts/]
+    ROOT --> SCRIPTS
+    SEED_SCRIPT[📄 seed_restaurant_data.py]:::complete
+    SCRIPTS --> SEED_SCRIPT
+    VERIFY_INFRA[📄 verify_infra.py]:::complete
+    SCRIPTS --> VERIFY_INFRA
+    TEST_ANA[📄 test_analytics_l1.py]:::complete
+    SCRIPTS --> TEST_ANA
+    
+    %% Config Files
+    DOCKER_COMPOSE[📄 docker-compose.yml]:::complete
+    ROOT --> DOCKER_COMPOSE
+    REQUIREMENTS[📄 requirements.txt]:::complete
+    ROOT --> REQUIREMENTS
+    PROMETHEUS_CFG[📄 prometheus.yml]:::complete
+    ROOT --> PROMETHEUS_CFG
+    
+    %% Dependencies (Key Imports)
+    ROUTER -.->|imports| SCHEMAS
+    ROUTER -.->|imports| PRODUCER
+    ROUTER -.->|imports| LOGGING
+    
+    PROC_WORKER -.->|imports| TOKEN_CTR
+    PROC_WORKER -.->|imports| OPT
+    PROC_WORKER -.->|imports| SUPERVISOR
+    PROC_WORKER -.->|imports| EVENTS
+    
+    SUM_WORKER -.->|imports| CACHE_FILE
+    
+    ANALYTICS_SVC -.->|imports| ANA_PROMPTS
+    
+    SUPERVISOR -.->|imports| REGISTRY
+    SUPERVISOR -.->|imports| INTERFACES
+    
+    REST_MAIN -.->|imports| TOOL_CHECK
+    REST_MAIN -.->|imports| TOOL_CREATE
+    REST_MAIN -.->|imports| TOOL_CANCEL
+    REST_MAIN -.->|imports| TOOL_SEARCH
+    
+    TOOL_CHECK -.->|imports| MODELS_REST
+    TOOL_CREATE -.->|imports| MODELS_REST
+    TOOL_CANCEL -.->|imports| MODELS_REST
+    
+    REGISTRY -.->|imports| INTERFACES
+    
+    PC_MAIN -.->|imports| ROUTER
+    PC_MAIN -.->|imports| DB_FILE
+    PC_MAIN -.->|imports| LOGGING
+    PC_MAIN -.->|imports| MONITORING
+    
+    %% Styling
+    classDef complete fill:#90EE90,stroke:#2E8B57,stroke-width:2px,color:#000
+    classDef partial fill:#FFD700,stroke:#FFA500,stroke-width:2px,color:#000
+    classDef missing fill:#FF6B6B,stroke:#DC143C,stroke-width:2px,color:#fff
+    
+    %% Legend
+    subgraph "Legend"
+        LEG1[✅ Complete File]:::complete
+        LEG2[🟡 Partial Implementation]:::partial
+        LEG3[❌ Missing/Stub]:::missing
+    end
