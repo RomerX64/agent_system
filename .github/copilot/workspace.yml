@@ -1,0 +1,402 @@
+# GitHub Copilot Workspace Configuration
+# Intelligent Agent Backend System - Multi-Client Messaging Platform
+# Last Updated: February 1, 2026
+
+version: "1.0"
+
+# ============================================================================
+# WORKSPACE METADATA
+# ============================================================================
+metadata:
+  name: "Agent System - Intelligent Multi-Client Messaging"
+  description: |
+    Multi-client platform for intelligent agent-driven messaging (WhatsApp, Telegram, Voice)
+    with advanced context management, RAG, and observability.
+  projectSize: "large"  # >500 Python files + infrastructure
+  primaryLanguage: "python"
+  frameworks:
+    - FastAPI
+    - LangChain/LangGraph
+    - SQLAlchemy (async)
+    - Pydantic
+  teamSize: 1
+  developmentPhase: "phase3"  # ETL, Analytics, multi-agent orchestration
+
+# ============================================================================
+# CONTEXT & TOKEN MANAGEMENT
+# ============================================================================
+context:
+  maxTokens: 180000  # Large project requires ample context
+  priorityLevel: "high"  # Prioritize core engine and client separation
+
+  # Files ALWAYS included (regardless of relevance)
+  alwaysInclude:
+    - "README.md"
+    - "requirements.txt"
+    - ".env.example"
+    - "docker-compose.yml"
+    - "Dockerfile"
+    - ".github/copilot/workspace.yml"
+    - ".github/copilot/instructions.md"
+    - "app/pc/main.py"
+    - "app/pc/infrastructure/config.py"
+    - "core/abstraction/interfaces.py"
+    - "core/agents/registry.py"
+    - "core/engine/supervisor.py"
+
+# ============================================================================
+# INCLUDE PATTERNS - What to include
+# ============================================================================
+include:
+  # Architecture & Core Components
+  - "app/pc/**/*.py"  # Platform Core (infrastructure, API, workers)
+  - "app/client/**/*.py"  # Client Logic (agents, tools, models)
+  - "core/**/*.py"  # Core Engine (interfaces, agents, events, processing)
+
+  # Testing & Quality
+  - "tests/**/*.py"
+  - "pytest.ini"
+  - "conftest.py"
+
+  # Configuration
+  - "*.yml"
+  - "*.yaml"
+  - "*.toml"
+  - "*.ini"
+  - ".env*"
+  - ".git*"  # gitignore, gitattributes
+
+  # Documentation (only reference docs, not all markdown)
+  - "doc/summaries/*.md"
+  - "doc/backend_structure.md"
+  - "PHASE*.md"
+  - "README.md"
+
+# ============================================================================
+# EXCLUDE PATTERNS - What to exclude
+# ============================================================================
+exclude:
+  # Build & Package Artifacts
+  - "**/__pycache__/**"
+  - "**/*.pyc"
+  - "**/*.pyo"
+  - "**/.pytest_cache/**"
+  - "**/.coverage"
+  - "**/htmlcov/**"
+  - "**/*.egg-info/**"
+  - "**/dist/**"
+  - "**/build/**"
+
+  # Dependencies & Virtual Environments
+  - "venv/**"
+  - "env/**"
+  - ".venv/**"
+  - "node_modules/**"
+
+  # IDE & OS Files
+  - ".vscode/**"
+  - ".idea/**"
+  - "*.swp"
+  - "*.swo"
+  - ".DS_Store"
+  - "Thumbs.db"
+
+  # Docker volumes & runtime
+  - ".docker/**"
+  - "docker_volumes/**"
+  - "*.log"
+
+  # Data & Exports (too large or sensitive)
+  - "data/**"
+  - "exports/**"
+  - "*.csv"
+  - "*.json"  # Except config JSONs
+
+  # Detailed diagram files (too large)
+  - "doc/diagramas/**"  # Use summaries instead
+  - "grafana/dashboards/*.json"  # Reference through code instead
+
+  # Implementation details that add noise
+  - "scripts/*.py"  # Utility scripts, not core logic
+  - "app/**/.env*"  # Sensitive files
+
+# ============================================================================
+# INSTRUCTIONS & CODING STANDARDS
+# ============================================================================
+instructions:
+  # Core Architecture Principles
+  - |
+    **Layered Architecture with Core-Client Separation**: Maintain strict separation between infrastructure and business logic.
+    - Platform Core (app/pc/): Infrastructure, orchestration, observability
+    - Client Logic (app/client/): Business logic, agents, tools, models
+    - Core Engine (core/): Immutable framework with protocols and patterns
+    - Changes to Core should NOT break existing clients. Always use interfaces.
+
+  - |
+    **Protocol-Based Interfaces**: Use typing.Protocol (@runtime_checkable) for contracts.
+    - Define in: core/abstraction/interfaces.py
+    - Implementations do NOT inherit, they match the protocol structure
+    - Enables loose coupling and multiple implementations per interface
+    - Examples: IAgent, ITool, IMemory, IEventPublisher
+
+  - |
+    **Async-First Development**: All I/O operations (DB, Redis, HTTP) must be async.
+    - Use SQLAlchemy AsyncSession with asyncpg
+    - Use aiohttp/httpx instead of requests
+    - Use async generators for streaming
+    - Mark async functions with async def, await on async calls
+
+  - |
+    **Event-Driven Analytics**: Emit events for all significant operations.
+    - Import: from core.events import EventManager, EventTypes
+    - Emit after conversions: event_manager.publish(channel, event_type, data)
+    - Events flow to workers/analytics.py for processing
+    - All analytics must be retroactive (event-driven, not polling)
+
+  - |
+    **Multi-Agent with Registry**: All agents must register themselves.
+    - Inherit from BaseAgent in core/agents/registry.py
+    - Implement async def process_message(message: str, context: Dict) -> Any
+    - Auto-register in __init__: AgentRegistry.register(self)
+    - Supervisor routes based on intent, not hardcoded agent names
+
+  # Naming & Code Organization
+  - |
+    **Python Naming Conventions**:
+    - Classes: PascalCase (RestaurantAgent, DatabaseManager, ChatOpenAI)
+    - Functions/methods: snake_case (process_message, check_availability, emit_event)
+    - Constants: UPPER_SNAKE_CASE (MAX_RETRIES, DEFAULT_TIMEOUT, QUEUE_PREFIX)
+    - Private: _leading_underscore (_internal_helper, _setup_connection)
+    - Async functions: prefix async (async def process_message, async def fetch_data)
+
+  - |
+    **File Organization**:
+    - app/pc/: Platform Core layer (infrastructure, API, workers, services)
+      ├── api/v1/: FastAPI routers
+      ├── infrastructure/: DB, Cache, Logging, Monitoring connections
+      ├── services/: Business logic, queue management, analytics
+      ├── workers/: ARQ task handlers (process_message, summarize, analyze)
+      └── interfaces/: Internal contracts (STTStrategy, TTSStrategy)
+    - app/client/: Client-specific logic
+      ├── graph/: Agent definitions and LangGraph flows
+      ├── tools/: Tools that agents can call
+      ├── rdb/: SQLAlchemy models (client-specific tables)
+      └── config/: Client configuration
+    - core/: Immutable core engine
+      ├── abstraction/interfaces.py: All protocol definitions
+      ├── agents/registry.py: Agent registry and base class
+      ├── engine/: Supervisor, graph, checkpointing
+      ├── events.py: Event system
+      └── processing/processor.py: Message processor
+
+  - |
+    **Module Dependencies** (Always point downward, NO circular deps):
+    ```
+    app.pc.api         → app.pc.services → app.pc.infrastructure
+    app.pc.workers     → app.pc.services → app.pc.infrastructure
+    app.client.graph   → core.agents, core.processing → core.abstraction
+    Everything        → core (core has NO internal dependencies)
+    ```
+
+  # Testing Standards
+  - |
+    **Testing Conventions**:
+    - Unit tests: tests/unit/ (test single components in isolation)
+    - Integration tests: tests/integration/ (test multiple components together)
+    - E2E tests: tests/e2e/ (test full user flows)
+    - File naming: test_<component>.py (e.g., test_restaurant_agent.py)
+    - Test function naming: test_<action>_<scenario>_<expected> (test_process_message_with_tools_returns_response)
+    - Fixtures in conftest.py for shared setup (DB, Redis, event_manager)
+    - Use pytest-asyncio for async test functions (pytest.mark.asyncio)
+    - Mock external APIs (OpenAI, Gemini) to avoid rate limits
+
+  # LLM & External Service Integration
+  - |
+    **LLM Provider Strategy** (Resilience First):
+    - Always implement fallback: Primary → Secondary → Error
+    - Primary: OpenAI GPT-4o-mini (speed/cost)
+    - Secondary: Google Gemini (if OpenAI fails)
+    - Wrap in try/except and emit failure events
+    - Track provider usage in Prometheus metrics
+
+  - |
+    **Tool Definition Pattern**:
+    - Inherit from base class in core/abstraction/interfaces.py (ITool Protocol)
+    - Implement: name, description, async def execute(**kwargs)
+    - Return structured data (dict/Pydantic model, NOT raw strings)
+    - Validate inputs using Pydantic models
+    - Emit events for tool execution (success/failure)
+    - Example: app/client/tools/reservation_tools.py
+
+  # Error Handling & Logging
+  - |
+    **Error Handling**:
+    - Use try/except for external calls (APIs, DB, Redis)
+    - Log at appropriate level (debug/info/warning/error)
+    - Emit failure events for analytics
+    - Return structured error responses (not stack traces)
+    - Never expose internal error details to users
+
+  - |
+    **Logging Configuration**:
+    - Import: from app.pc.infrastructure.logging_config import setup_logging
+    - Use structlog for structured logging (JSON output)
+    - Log levels: debug (dev), info (flow), warning (issues), error (failures)
+    - Include context: sender_id, message_id, agent_name, duration
+    - No print() statements, always use logging
+
+  # Data & State Management
+  - |
+    **State & Context Management**:
+    - Context flows through worker → agent → tools
+    - Context dict structure: {sender_id, message_id, chat_history, user_data, timestamp}
+    - Load context from PostgreSQL (chat history, user info)
+    - Cache hot data in Redis (recent conversations, user preferences)
+    - Archive cold data to ClickHouse (analytics) and S3 (long-term storage)
+
+  - |
+    **Database Patterns**:
+    - Use SQLAlchemy ORM for all SQL (NO raw queries)
+    - All models in app/client/rdb/ or core/persistence/
+    - Use AsyncSession from infrastructure/database.py
+    - Always use async context managers: async with session as ...
+    - Implement proper migrations (Alembic if large schema changes)
+
+# ============================================================================
+# CAPABILITIES - What Copilot can help with
+# ============================================================================
+capabilities:
+  codeGeneration:
+    enabled: true
+    focus:
+      - "Agent implementation following BaseAgent pattern"
+      - "Tool creation following ITool protocol"
+      - "FastAPI endpoints with proper validation"
+      - "Async database queries with SQLAlchemy"
+      - "ARQ worker task handlers"
+      - "LangChain agent chains with tool binding"
+
+  documentation:
+    enabled: true
+    focus:
+      - "Docstrings for functions/classes (Google style)"
+      - "Architecture decisions (why, not just what)"
+      - "Integration guides for new modules"
+
+  debugging:
+    enabled: true
+    focus:
+      - "Async/await issues"
+      - "Protocol matching (interface compliance)"
+      - "Registry resolution (agent not found)"
+      - "Event emission and flow"
+      - "Context propagation through workers"
+
+  refactoring:
+    enabled: true
+    focus:
+      - "Extract common patterns into reusable components"
+      - "Enforce Core-Client separation"
+      - "Consolidate duplicate error handling"
+      - "Optimize context passing"
+
+  testing:
+    enabled: true
+    focus:
+      - "Unit tests for agents and tools"
+      - "Mock external APIs (OpenAI, Qdrant, etc.)"
+      - "Integration tests for message flows"
+      - "Test data factories and fixtures"
+
+# ============================================================================
+# CUSTOM PROMPTS - Common development tasks
+# ============================================================================
+prompts:
+  - name: "workspace.prompts.create_agent"
+    description: "Create new agent following project patterns"
+    file: ".github/copilot/prompts/common-tasks.md#create-new-agent"
+
+  - name: "workspace.prompts.create_tool"
+    description: "Create new tool following ITool protocol"
+    file: ".github/copilot/prompts/common-tasks.md#create-new-tool"
+
+  - name: "workspace.prompts.add_test"
+    description: "Add comprehensive tests for a component"
+    file: ".github/copilot/prompts/common-tasks.md#add-tests"
+
+  - name: "workspace.prompts.debug_async"
+    description: "Debug async/await and event issues"
+    file: ".github/copilot/prompts/common-tasks.md#debug-async"
+
+  - name: "workspace.prompts.improve_documentation"
+    description: "Improve and extend documentation"
+    file: ".github/copilot/prompts/common-tasks.md#improve-documentation"
+
+# ============================================================================
+# WORKSPACE RULES
+# ============================================================================
+rules:
+  # Strict Rules (violations will be flagged)
+  strictRules:
+    - rule: "No direct imports from client code into core"
+      pattern: "^core/.* import .*from app\\.(client|pc)"
+      severity: "error"
+      fix: "Use protocol-based interfaces instead. Move client-specific code to app/client/"
+
+    - rule: "No hardcoded LLM model names outside of client config"
+      pattern: '(ChatOpenAI|GenerativeModel|Gemini)\\("gpt-|"gemini-'
+      excludePath: ["app/client/", "app/pc/infrastructure/"]
+      severity: "warning"
+      fix: "Use settings.DEFAULT_LLM_MODEL or context-specific models"
+
+    - rule: "All DB operations must use async/await"
+      pattern: "session\\.query|Session()"
+      severity: "error"
+      fix: "Use AsyncSession from infrastructure/database.py and async with statement"
+
+  # Soft Rules (suggestions/best practices)
+  softRules:
+    - rule: "Emit events for significant operations"
+      pattern: "async def process_|async def execute_"
+      suggestion: "Consider emitting event_manager.publish() at start/end"
+
+    - rule: "Include type hints in function signatures"
+      pattern: "def [a-z_]+\\([^)]*\\):"
+      suggestion: "Add return type hints (-> Type) for clarity"
+
+# ============================================================================
+# INTEGRATION POINTS
+# ============================================================================
+integrations:
+  vscode:
+    settingsFile: ".vscode/settings.json"
+    extensionsFile: ".vscode/extensions.json"
+
+  git:
+    preCommitHook: ".github/hooks/pre-commit"
+    excludePatterns: ".github/copilot/**"  # Don't commit config to history
+
+  cicd:
+    workflowDirectory: ".github/workflows"
+    requiredChecks:
+      - "pytest"
+      - "mypy"  # Type checking
+      - "pylint"  # Code quality
+
+# ============================================================================
+# PERFORMANCE & QUALITY TARGETS
+# ============================================================================
+targets:
+  coverage:
+    minimum: 75  # Unit test coverage target
+    focus: ["core/", "app/pc/services/", "app/client/graph/"]
+
+  performance:
+    maxResponseTime: "100ms"  # p95 for message processing
+    maxContextTokens: 180000
+    maxMemoryPerWorker: "256MB"
+
+  quality:
+    typeCheckingEnabled: true
+    lintingEnabled: true
+    docstringRequired: true  # For public APIs

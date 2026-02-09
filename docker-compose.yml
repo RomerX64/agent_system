@@ -60,6 +60,24 @@ services:
         soft: 262144
         hard: 262144
 
+  minio:
+    image: minio/minio:latest
+    restart: always
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ACCESS_KEY:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
   prometheus:
     image: prom/prometheus:v2.45.0
     restart: always
@@ -108,3 +126,4 @@ volumes:
   qdrant_data:
   clickhouse_data:
   grafana_data:
+  minio_data:

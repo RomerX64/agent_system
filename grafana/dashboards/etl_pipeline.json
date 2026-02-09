@@ -1,0 +1,196 @@
+{
+  "dashboard": {
+    "title": "ETL Pipeline & Data Flow",
+    "tags": ["etl", "phase3", "data-pipeline"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "ETL Job Duration",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, sum(rate(etl_duration_seconds_bucket[5m])) by (le, table))",
+            "legendFormat": "{{table}} - p50",
+            "refId": "A"
+          },
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(etl_duration_seconds_bucket[5m])) by (le, table))",
+            "legendFormat": "{{table}} - p95",
+            "refId": "B"
+          },
+          {
+            "expr": "histogram_quantile(0.99, sum(rate(etl_duration_seconds_bucket[5m])) by (le, table))",
+            "legendFormat": "{{table}} - p99",
+            "refId": "C"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "Records Migrated (Last 24h)",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(increase(etl_records_migrated_total[24h])) by (table)",
+            "legendFormat": "{{table}}",
+            "refId": "A"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 6, "x": 12, "y": 0}
+      },
+      {
+        "id": 3,
+        "title": "Verification Failures",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(increase(etl_verification_failures_total[24h]))",
+            "refId": "A"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 0},
+        "thresholds": [
+          {"value": 0, "color": "green"},
+          {"value": 1, "color": "red"}
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Data Lag (PostgreSQL → ClickHouse)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "data_lag_seconds{source=\"postgres\", target=\"clickhouse\"}",
+            "legendFormat": "{{table}}",
+            "refId": "A"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "yaxes": [
+          {"format": "s", "label": "Lag (seconds)"}
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Storage Usage Trend",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "storage_usage_bytes{database=\"postgres\"} / 1024 / 1024 / 1024",
+            "legendFormat": "PostgreSQL (GB)",
+            "refId": "A"
+          },
+          {
+            "expr": "storage_usage_bytes{database=\"clickhouse\"} / 1024 / 1024 / 1024",
+            "legendFormat": "ClickHouse (GB)",
+            "refId": "B"
+          },
+          {
+            "expr": "storage_usage_bytes{database=\"minio\"} / 1024 / 1024 / 1024",
+            "legendFormat": "MinIO (GB)",
+            "refId": "C"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "yaxes": [
+          {"format": "decgbytes", "label": "Storage (GB)"}
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Stream Buffer Status",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "stream_buffer_size",
+            "legendFormat": "Buffer Size",
+            "refId": "A"
+          },
+          {
+            "expr": "stream_buffer_flush_rate",
+            "legendFormat": "Flush Rate (/min)",
+            "refId": "B"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16}
+      },
+      {
+        "id": 7,
+        "title": "ETL Success Rate",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "sum(rate(etl_jobs_completed_total{status=\"success\"}[1h])) / sum(rate(etl_jobs_completed_total[1h])) * 100",
+            "refId": "A"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 6, "x": 12, "y": 16},
+        "thresholds": [
+          {"value": 95, "color": "red"},
+          {"value": 99, "color": "yellow"},
+          {"value": 100, "color": "green"}
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Archival Status",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(archival_files_created_total)",
+            "legendFormat": "Total Archives",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(archival_bytes_uploaded_total) / 1024 / 1024 / 1024",
+            "legendFormat": "Total Size (GB)",
+            "refId": "B"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 16}
+      },
+      {
+        "id": 9,
+        "title": "Retention Policy Enforcement",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "retention_rows_deleted_total",
+            "legendFormat": "{{database}} - {{table}}",
+            "refId": "A",
+            "format": "table"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24}
+      },
+      {
+        "id": 10,
+        "title": "Data Quality Checks",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "data_quality_checks_passed_total",
+            "legendFormat": "Passed",
+            "refId": "A"
+          },
+          {
+            "expr": "data_quality_checks_failed_total",
+            "legendFormat": "Failed",
+            "refId": "B"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
+        "thresholds": [
+          {"value": 0, "color": "green"}
+        ]
+      }
+    ],
+    "time": {
+      "from": "now-24h",
+      "to": "now"
+    },
+    "refresh": "30s"
+  }
+}

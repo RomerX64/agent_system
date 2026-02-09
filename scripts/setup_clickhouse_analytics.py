@@ -91,6 +91,98 @@ TTL period_start + INTERVAL 365 DAY
 SETTINGS index_granularity = 8192
 """
 
+# New: Detailed Conversation Analytics (for Grafana dashboards)
+CREATE_CONVERSATION_ANALYTICS = """
+CREATE TABLE IF NOT EXISTS conversation_analytics (
+    id UInt64,
+    conversation_id String,
+    user_id String,
+
+    -- Classification
+    status LowCardinality(String),
+    outcome LowCardinality(String),
+    intent_name LowCardinality(String),
+    domain_name LowCardinality(String),
+
+    -- Characteristics
+    turn_count UInt16,
+    complexity LowCardinality(String),
+    language LowCardinality(String),
+    channel LowCardinality(String),
+
+    -- Quality
+    user_sentiment LowCardinality(String),
+    reformulation_count UInt8,
+    tools_used Array(String),
+    agents_used Array(String),
+
+    -- Timing (for Grafana time-series)
+    started_at DateTime,
+    ended_at DateTime,
+    total_duration_ms UInt32,
+    avg_response_time_ms UInt32,
+    max_response_time_ms UInt32,
+    first_response_time_ms UInt32,
+
+    -- Tokens (for cost tracking)
+    total_tokens_in UInt32,
+    total_tokens_out UInt32,
+    total_tokens UInt32,
+
+    -- Errors
+    has_error Bool,
+    error_type LowCardinality(Nullable(String)),
+
+    -- Feedback
+    user_rating Nullable(UInt8),
+    engagement_score Float32,
+
+    -- Sensitive content
+    has_sensitive_content Bool,
+    sensitive_categories Array(String),
+
+    -- ETL metadata
+    synced_at DateTime DEFAULT now()
+) ENGINE = MergeTree()
+ORDER BY (started_at, user_id, conversation_id)
+PARTITION BY toYYYYMM(started_at)
+TTL started_at + INTERVAL 365 DAY
+SETTINGS index_granularity = 8192
+"""
+
+# New: Per-turn interaction metrics (for detailed analysis)
+CREATE_INTERACTION_METRICS = """
+CREATE TABLE IF NOT EXISTS interaction_metrics (
+    id UInt64,
+    analytics_id UInt64,
+    conversation_id String,
+
+    -- Turn info
+    turn_number UInt16,
+    role LowCardinality(String),
+
+    -- Timing
+    timestamp DateTime,
+    response_time_ms UInt32,
+
+    -- Tokens
+    tokens_in UInt32,
+    tokens_out UInt32,
+
+    -- Agent & tools
+    agent_used LowCardinality(Nullable(String)),
+    tools_invoked Array(String),
+
+    -- Content
+    message_length UInt32,
+    sentiment LowCardinality(Nullable(String))
+) ENGINE = MergeTree()
+ORDER BY (timestamp, conversation_id, turn_number)
+PARTITION BY toYYYYMM(timestamp)
+TTL timestamp + INTERVAL 180 DAY
+SETTINGS index_granularity = 8192
+"""
+
 # Materialized Views for Quick Aggregations
 CREATE_HOURLY_STATS_VIEW = """
 CREATE MATERIALIZED VIEW IF NOT EXISTS analytics_hourly_stats
@@ -132,44 +224,53 @@ async def setup_clickhouse():
         logger.info(f"Connecting to ClickHouse at {settings.CLICKHOUSE_URL}...")
         session = ClientSession()
         client = ChClient(session, url=settings.CLICKHOUSE_URL)
-        
+
         # Test connection
         await client.execute("SELECT 1")
         logger.info("✅ ClickHouse connection successful")
-        
+
         # Create Database if needed
         db_name = getattr(settings, 'CLICKHOUSE_DB', 'agent_system_analytics')
         await client.execute(f"CREATE DATABASE IF NOT EXISTS {db_name}")
         await client.execute(f"USE {db_name}")
         logger.info(f"✅ Database '{db_name}' ready")
-        
+
         # Create Tables
         logger.info("Creating analytics_basic table...")
         await client.execute(CREATE_ANALYTICS_BASIC)
         logger.info("✅ analytics_basic created")
-        
+
         logger.info("Creating analytics_deep table...")
         await client.execute(CREATE_ANALYTICS_DEEP)
         logger.info("✅ analytics_deep created")
-        
+
         logger.info("Creating analytics_patterns table...")
         await client.execute(CREATE_ANALYTICS_PATTERNS)
         logger.info("✅ analytics_patterns created")
-        
+
+        # New: Conversation Analytics (detailed per-conversation)
+        logger.info("Creating conversation_analytics table...")
+        await client.execute(CREATE_CONVERSATION_ANALYTICS)
+        logger.info("✅ conversation_analytics created")
+
+        logger.info("Creating interaction_metrics table...")
+        await client.execute(CREATE_INTERACTION_METRICS)
+        logger.info("✅ interaction_metrics created")
+
         # Create Materialized Views
         logger.info("Creating materialized views for aggregations...")
         await client.execute(CREATE_HOURLY_STATS_VIEW)
         logger.info("✅ analytics_hourly_stats view created")
-        
+
         await client.execute(CREATE_DAILY_STATS_VIEW)
         logger.info("✅ analytics_daily_stats view created")
-        
+
         # Verify tables exist
         tables = await client.fetch("SHOW TABLES")
         logger.info(f"\n📊 Available tables: {[t[0] for t in tables]}")
-        
+
         logger.info("\n🎉 ClickHouse analytics schema setup complete!")
-        
+
     except Exception as e:
         logger.error(f"❌ Setup failed: {e}")
         raise

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 import logging
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import (
     BaseCheckpointSaver,
     Checkpoint,
@@ -18,7 +19,7 @@ class PostgresSaver(BaseCheckpointSaver):
     """
     A checkpoint saver that stores checkpoints in a PostgreSQL database using SQLAlchemy.
     """
-    
+
     def __init__(
         self,
         session_factory: Any,
@@ -40,32 +41,32 @@ class PostgresSaver(BaseCheckpointSaver):
         thread_id = config["configurable"]["thread_id"]
         checkpoint_id = checkpoint["id"]
         parent_checkpoint_id = config["configurable"].get("checkpoint_id")
-        
+
         type_, checkpoint_blob = self.serde.dumps_typed(checkpoint)
         metadata_type, metadata_blob = self.serde.dumps_typed(metadata)
-        
+
         # We assume the table is already created with appropriate columns including bytea/jsonb
-        # For simplicity in this adaptation, we cast to appropriate types if needed, 
+        # For simplicity in this adaptation, we cast to appropriate types if needed,
         # but standard SQLAlchemy text() should handle parameter binding.
-        
+
         query = text(f"""
-            INSERT INTO {self.table_name} 
+            INSERT INTO {self.table_name}
             (thread_id, checkpoint_id, parent_checkpoint_id, checkpoint, metadata)
             VALUES (:thread_id, :checkpoint_id, :parent_checkpoint_id, :checkpoint, :metadata)
-            ON CONFLICT (thread_id, checkpoint_id) 
+            ON CONFLICT (thread_id, checkpoint_id)
             DO UPDATE SET
                 checkpoint = EXCLUDED.checkpoint,
                 metadata = EXCLUDED.metadata;
         """)
-        
+
         params = {
             "thread_id": thread_id,
             "checkpoint_id": checkpoint_id,
             "parent_checkpoint_id": parent_checkpoint_id,
-            "checkpoint": checkpoint_blob, 
+            "checkpoint": checkpoint_blob,
             "metadata": metadata_blob,
         }
-        
+
         async with self.session_factory() as session:
             try:
                 await session.execute(query, params)
@@ -74,7 +75,7 @@ class PostgresSaver(BaseCheckpointSaver):
                 logger.error(f"Error saving checkpoint: {e}")
                 await session.rollback()
                 raise
-        
+
         return {
             "configurable": {
                 "thread_id": thread_id,
@@ -86,27 +87,27 @@ class PostgresSaver(BaseCheckpointSaver):
         """Get a checkpoint tuple from the database."""
         thread_id = config["configurable"]["thread_id"]
         checkpoint_id = config["configurable"].get("checkpoint_id")
-        
+
         if checkpoint_id:
             query = text(f"SELECT checkpoint, metadata, parent_checkpoint_id FROM {self.table_name} WHERE thread_id = :thread_id AND checkpoint_id = :checkpoint_id")
             params = {"thread_id": thread_id, "checkpoint_id": checkpoint_id}
         else:
             query = text(f"SELECT checkpoint, metadata, parent_checkpoint_id FROM {self.table_name} WHERE thread_id = :thread_id ORDER BY checkpoint_id DESC LIMIT 1")
             params = {"thread_id": thread_id}
-            
+
         async with self.session_factory() as session:
             result = await session.execute(query, params)
             row = result.mappings().one_or_none()
-        
+
         if not row:
             return None
-            
+
         checkpoint = self.serde.loads_typed((self.json_type, row["checkpoint"]))
         metadata = self.serde.loads_typed((self.json_type, row["metadata"]))
         parent_checkpoint_id = row["parent_checkpoint_id"]
-        
+
         return CheckpointTuple(
-            config, checkpoint, metadata, 
+            config, checkpoint, metadata,
             {
                 "configurable": {
                     "thread_id": thread_id,
@@ -128,15 +129,15 @@ class PostgresSaver(BaseCheckpointSaver):
         thread_id = config["configurable"]["thread_id"]
         query = text(f"SELECT checkpoint, metadata, parent_checkpoint_id FROM {self.table_name} WHERE thread_id = :thread_id ORDER BY checkpoint_id DESC")
         params = {"thread_id": thread_id}
-        
+
         if limit:
             query = text(f"SELECT checkpoint, metadata, parent_checkpoint_id FROM {self.table_name} WHERE thread_id = :thread_id ORDER BY checkpoint_id DESC LIMIT :limit")
             params["limit"] = limit
-            
+
         async with self.session_factory() as session:
             result = await session.execute(query, params)
             rows = result.mappings().all()
-        
+
         for row in rows:
             checkpoint = self.serde.loads_typed((self.json_type, row["checkpoint"]))
             metadata = self.serde.loads_typed((self.json_type, row["metadata"]))
@@ -150,7 +151,7 @@ class PostgresSaver(BaseCheckpointSaver):
                 },
                 row["parent_checkpoint_id"]
             )
-            
+
     # Note: `put` and `get_tuple` (sync versions) are not implemented as we are fully async.
     # LangGraph might expect them if not doing purely async, but `AsyncPostgresSaver` usually suffices.
     # To be safe, we can implement them raising NotImplementedError
