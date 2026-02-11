@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from app.pc.api.v1.ingress.schemas import IncomingMessage
 from app.pc.services.queue.producer import get_queue_pool
+from app.pc.services.security.rate_limiter import get_rate_limit
 from arq.connections import ArqRedis
 import structlog
 
@@ -9,7 +10,7 @@ logger = structlog.get_logger()
 # Router dedicado a Ingesta Genérica
 router = APIRouter(prefix="/ingress", tags=["Ingress"])
 
-@router.post("/generic", status_code=202)
+@router.post("/generic", status_code=202, dependencies=[Depends(get_rate_limit(times=30, seconds=60))])
 async def receive_generic_message(
     payload: IncomingMessage,
     queue: ArqRedis = Depends(get_queue_pool)

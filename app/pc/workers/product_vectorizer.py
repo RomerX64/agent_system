@@ -43,8 +43,8 @@ def _get_vector_service() -> VectorDbService:
 async def _get_embeddings():
     global _embeddings
     if _embeddings is None:
-        from langchain_openai import OpenAIEmbeddings
-        _embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+        from app.pc.services.providers.embedding_provider import get_embeddings_with_fallback
+        _embeddings = get_embeddings_with_fallback()
     return _embeddings
 
 

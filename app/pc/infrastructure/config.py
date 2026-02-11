@@ -39,9 +39,25 @@ class Settings(BaseSettings):
     GOOGLE_SERVICE_ACCOUNT_JSON: str = ""
     GOOGLE_CALENDAR_ID: str = ""
 
+    # AI Providers (openai / gemini)
+    PRIMARY_AI_PROVIDER: str = "openai"
+    OPENAI_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+
     # Uploads / Embeddings
     UPLOAD_DIR: str = "data/uploads"
-    OPENAI_API_KEY: str = ""
+
+    # TTS / Audio
+    TTS_MODEL: str = "tts-1"
+    TTS_VOICE: str = "alloy"
+    AUDIO_OUTPUT_DIR: str = "data/audio_output"
+
+    # Auth
+    ADMIN_USERNAME: str = "admin"
+    ADMIN_PASSWORD_HASH: str = ""  # bcrypt hash, generate with: python -c "from passlib.hash import bcrypt; print(bcrypt.hash('your_password'))"
+    JWT_SECRET_KEY: str = "change-me-in-production"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 480  # 8 hours
 
     class Config:
         env_file = ".env"

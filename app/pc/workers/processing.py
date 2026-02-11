@@ -67,6 +67,19 @@ async def process_message(ctx, payload: dict) -> Dict[str, Any]:
     content = payload.get("text_body") or payload.get("content", "")
     sender = payload.get("sender_id")
     channel_type = payload.get("channel_type", "unknown")
+    content_type = payload.get("content_type", "text")
+    media_url = payload.get("media_url")
+
+    # If audio content, transcribe first
+    if content_type == "audio" and media_url and not content:
+        try:
+            from app.pc.services.providers.stt_provider import transcribe_from_url
+            logger.info(f"🎤 Transcribing audio from {sender}...")
+            content = await transcribe_from_url(media_url)
+            logger.info(f"🎤 Transcription: {content[:100]}...")
+        except Exception as stt_err:
+            logger.error(f"STT failed for {message_id}: {stt_err}")
+            content = "[Audio message — transcription failed]"
 
     # Get or determine conversation_id
     conversation_id = payload.get("metadata", {}).get("conversation_id") or message_id

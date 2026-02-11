@@ -37,11 +37,13 @@ from app.pc.api.v1.ingress.router import router as ingress_router
 from app.pc.api.v1.reservations.router import router as reservations_router
 from app.pc.api.v1.products.router import router as products_router
 from app.pc.api.v1.embeddings.router import router as embeddings_router
+from app.pc.api.v1.voice.router import router as voice_router
 
 app.include_router(ingress_router, prefix="/api/v1")
 app.include_router(reservations_router, prefix="/api/v1")
 app.include_router(products_router, prefix="/api/v1")
 app.include_router(embeddings_router, prefix="/api/v1")
+app.include_router(voice_router, prefix="/api/v1")
 
 app.add_middleware(MetricsMiddleware)
 

@@ -5,6 +5,7 @@ CRUD + semantic search via Qdrant + vectorization enqueue.
 from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Depends, Query
+from app.pc.services.security.rate_limiter import get_rate_limit
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,7 +28,7 @@ import structlog
 
 logger = structlog.get_logger()
 
-router = APIRouter(prefix="/products", tags=["Products"])
+router = APIRouter(prefix="/products", tags=["Products"], dependencies=[Depends(get_rate_limit(times=30, seconds=60))])
 
 _db = DatabaseManager(settings.DATABASE_URL)
 
@@ -194,16 +195,16 @@ async def deactivate_product(
 # SEMANTIC SEARCH (via Qdrant)
 # =============================================================================
 
-@router.post("/search", response_model=ProductSearchResponse)
+@router.post("/search", response_model=ProductSearchResponse, dependencies=[Depends(get_rate_limit(times=15, seconds=60))])
 async def search_products(
     query: ProductSearchQuery,
     session: AsyncSession = Depends(_get_session),
 ):
     """Search products using semantic similarity via Qdrant."""
     try:
-        from langchain_openai import OpenAIEmbeddings
+        from app.pc.services.providers.embedding_provider import get_embeddings_with_fallback
 
-        embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+        embeddings = get_embeddings_with_fallback()
         query_vector = await embeddings.aembed_query(query.query)
 
         vector_service = VectorDbService(host=settings.QDRANT_HOST, port=settings.QDRANT_PORT)

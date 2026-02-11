@@ -41,10 +41,10 @@ class SearchProducts(ITool):
 
     async def execute(self, query: str, limit: int = 5) -> str:
         try:
-            from langchain_openai import OpenAIEmbeddings
+            from app.pc.services.providers.embedding_provider import get_embeddings_with_fallback
 
             if not self._embeddings:
-                self._embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+                self._embeddings = get_embeddings_with_fallback()
             if not self._vector_service:
                 self._vector_service = VectorDbService(
                     host=settings.QDRANT_HOST, port=settings.QDRANT_PORT

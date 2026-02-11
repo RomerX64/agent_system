@@ -7,7 +7,7 @@ import operator
 from typing import Sequence, TypedDict, Annotated, List, Union, Optional, Dict, Any
 
 from langchain_core.messages import BaseMessage, HumanMessage, AIMessage, FunctionMessage
-from langchain_openai import ChatOpenAI
+from app.pc.services.providers.llm_provider import get_chat_llm_with_fallback
 from langgraph.graph import StateGraph, END
 
 from core.engine.supervisor import create_supervisor_chain, AgentState
@@ -57,7 +57,7 @@ async def get_graph(checkpointer: BaseCheckpointSaver = None):
         Compiled LangGraph workflow
     """
     # Initialize LLM for supervisor
-    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+    llm = get_chat_llm_with_fallback(model="gpt-4o-mini", temperature=0)
 
     # 1. Create Supervisor Chain
     supervisor_chain = create_supervisor_chain(llm)

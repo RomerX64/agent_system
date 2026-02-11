@@ -9,7 +9,7 @@ import time
 import os
 from typing import Any, Dict, List, Optional
 
-from langchain_openai import ChatOpenAI
+from app.pc.services.providers.llm_provider import get_chat_llm_with_fallback
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.tools import StructuredTool
 from langchain.agents import create_openai_tools_agent, AgentExecutor
@@ -102,7 +102,7 @@ class BaseAgent:
         # Internal state
         self._tools: List[StructuredTool] = []
         self._system_prompt: str = _DEFAULT_SYSTEM_PROMPT
-        self._llm: Optional[ChatOpenAI] = None
+        self._llm = None
         self._executor: Optional[AgentExecutor] = None
         self._built = False
 
@@ -162,7 +162,7 @@ class BaseAgent:
         Called automatically after ``configure()``.
         """
         resolved_model = _resolve_model(self._model_name)
-        self._llm = ChatOpenAI(model=resolved_model, temperature=self._temperature)
+        self._llm = get_chat_llm_with_fallback(model=resolved_model, temperature=self._temperature)
 
         prompt = ChatPromptTemplate.from_messages([
             ("system", self._system_prompt),

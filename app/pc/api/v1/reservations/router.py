@@ -5,6 +5,7 @@ Full CRUD + availability checking + calendar sync enqueue.
 from datetime import datetime, timedelta
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Depends, Query
+from app.pc.services.security.rate_limiter import get_rate_limit
 from sqlalchemy import select, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -27,7 +28,7 @@ import structlog
 
 logger = structlog.get_logger()
 
-router = APIRouter(prefix="/reservations", tags=["Reservations"])
+router = APIRouter(prefix="/reservations", tags=["Reservations"], dependencies=[Depends(get_rate_limit(times=20, seconds=60))])
 
 # DB session helper
 _db = DatabaseManager(settings.DATABASE_URL)

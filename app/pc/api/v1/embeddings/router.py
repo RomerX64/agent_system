@@ -6,6 +6,7 @@ import os
 import uuid
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form
+from app.pc.services.security.rate_limiter import get_rate_limit
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -110,7 +111,7 @@ async def _save_and_enqueue(
 # SINGLE UPLOAD
 # =============================================================================
 
-@router.post("/upload", response_model=EmbeddingJobResponse, status_code=202)
+@router.post("/upload", response_model=EmbeddingJobResponse, status_code=202, dependencies=[Depends(get_rate_limit(times=5, seconds=60))])
 async def upload_document(
     file: UploadFile = File(...),
     collection_name: str = Form(default="knowledge_base"),
@@ -134,7 +135,7 @@ async def upload_document(
 # BATCH UPLOAD
 # =============================================================================
 
-@router.post("/upload/batch", response_model=EmbeddingBatchResponse, status_code=202)
+@router.post("/upload/batch", response_model=EmbeddingBatchResponse, status_code=202, dependencies=[Depends(get_rate_limit(times=2, seconds=60))])
 async def upload_documents_batch(
     files: List[UploadFile] = File(...),
     collection_name: str = Form(default="knowledge_base"),

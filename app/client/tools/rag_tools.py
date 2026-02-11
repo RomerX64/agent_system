@@ -74,11 +74,11 @@ class SearchKnowledgeBase:
             Embedding vector
         """
         try:
-            # Use OpenAI embeddings by default
-            from langchain_openai import OpenAIEmbeddings
+            # Use centralized embedding provider with fallback
+            from app.pc.services.providers.embedding_provider import get_embeddings_with_fallback
 
             if self._embedding_model is None:
-                self._embedding_model = OpenAIEmbeddings(model="text-embedding-3-small")
+                self._embedding_model = get_embeddings_with_fallback()
 
             embedding = await self._embedding_model.aembed_query(text)
             return embedding
