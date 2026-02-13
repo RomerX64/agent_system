@@ -393,7 +393,30 @@ class InteractionMetric(Base):
     extra_data: Mapped[dict] = mapped_column("metadata", JSON, default=dict)
 
     # Relationships
+
+    # Relationship with Analytics (optional/future)
     analytics: Mapped["ConversationAnalytics"] = relationship(back_populates="interactions")
 
 
+# =============================================================================
+# AGENT CONFIGURATION
+# =============================================================================
+
+class AgentConfig(Base):
+    """
+    Dynamic configuration for agents.
+    Allows changing prompts and parameters without redeploying.
+    """
+    __tablename__ = "agent_configs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    system_prompt: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(String(64), default="gpt-4o-mini")
+    temperature: Mapped[float] = mapped_column(Float, default=0.7)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    extra_data: Mapped[dict] = mapped_column("metadata", JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, onupdate=datetime.utcnow)
 

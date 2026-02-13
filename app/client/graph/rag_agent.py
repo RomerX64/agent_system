@@ -25,7 +25,8 @@ class RAGAgent(BaseAgent):
         # Add the RAG search tool (legacy ITool, auto-bridged to StructuredTool)
         self.add_tool(SearchKnowledgeBase())
 
-        self.set_system_prompt(
+        # Default configuration
+        default_prompt = (
             "You are an intelligent assistant powered by RAG (Retrieval Augmented Generation).\n\n"
             "Your capabilities:\n"
             "1. Search the knowledge base to find relevant information\n"
@@ -39,3 +40,8 @@ class RAGAgent(BaseAgent):
             "- If you're unsure, say so rather than making things up\n\n"
             "Remember: Your knowledge comes from the search results. Always search first!"
         )
+        self.set_system_prompt(default_prompt)
+        
+        # TODO: Load from AgentConfig DB table dynamically
+        # This requires an async context or a sync DB connection
+

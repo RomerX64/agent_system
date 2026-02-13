@@ -32,6 +32,27 @@ app = FastAPI(
     # openapi_url=f"{settings.API_V1_STR}/openapi.json" # commenting out as API_V1_STR might not be in my new config
 )
 
+from fastapi.middleware.cors import CORSMiddleware
+
+# Set all CORS enabled origins
+if settings.BACKEND_CORS_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[str(origin) for origin in settings.BACKEND_CORS_ORIGINS],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+else:
+    # Fallback for dev if not configured
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
 # API v1 Routers
 from app.pc.api.v1.ingress.router import router as ingress_router
 from app.pc.api.v1.reservations.router import router as reservations_router
@@ -44,6 +65,18 @@ app.include_router(reservations_router, prefix="/api/v1")
 app.include_router(products_router, prefix="/api/v1")
 app.include_router(embeddings_router, prefix="/api/v1")
 app.include_router(voice_router, prefix="/api/v1")
+
+from app.pc.api.v1.auth.router import router as auth_router
+from app.pc.api.v1.conversations.router import router as conversations_router
+from app.pc.api.v1.config.router import router as config_router
+from app.pc.api.v1.system.router import router as system_router
+from app.pc.api.v1.analytics.router import router as analytics_router
+
+app.include_router(auth_router, prefix="/api/v1")
+app.include_router(conversations_router, prefix="/api/v1")
+app.include_router(config_router, prefix="/api/v1")
+app.include_router(system_router, prefix="/api/v1")
+app.include_router(analytics_router, prefix="/api/v1")
 
 app.add_middleware(MetricsMiddleware)
 

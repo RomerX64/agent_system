@@ -27,11 +27,16 @@ class RestaurantAgent(BaseAgent):
         self.add_tool(GetMyReservations())
         self.add_tool(CancelReservation())
 
-        self.set_system_prompt(
+        # Default configuration
+        default_prompt = (
             "You are a helpful restaurant booking assistant. "
             "Use the provided tools to check availability and make reservations. "
             "Always confirm the details before booking. "
             "If you don't have enough info, ask the user politely."
         )
-
+        self.set_system_prompt(default_prompt)
         self.set_model("gpt-4o-mini")
+        
+        # TODO: Load from AgentConfig DB table dynamically
+        # This requires an async context or a sync DB connection
+
