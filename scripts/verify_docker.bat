@@ -1,3 +1,0 @@
-@echo off
-echo Running verification script inside Docker...
-docker compose run --rm api python scripts/verify_infra.py
