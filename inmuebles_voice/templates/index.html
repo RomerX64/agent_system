@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Pipeline Inmuebles</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; color: #333; }
+        h1 { text-align: center; color: #2c3e50; }
+        .container { display: flex; gap: 20px; max-width: 1200px; margin: 0 auto; flex-wrap: wrap; }
+        .panel { background: #fff; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 20px; flex: 1; min-width: 300px; }
+        h2 { font-size: 1.2rem; color: #34495e; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-top: 0; }
+        .status { text-align: center; font-weight: bold; padding: 10px; border-radius: 5px; margin-bottom: 20px; background-color: #e8f8f5; color: #1abc9c; }
+        .status.disconnected { background-color: #fadbd8; color: #e74c3c; }
+        pre { background: #f8f9fa; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 0.9rem; border: 1px solid #ddd; }
+        .property-card { background: #fafafa; border: 1px solid #eee; border-radius: 5px; padding: 15px; margin-bottom: 15px; }
+        .property-card h3 { margin-top: 0; color: #2980b9; }
+        .property-card .price { font-weight: bold; color: #27ae60; font-size: 1.1rem; }
+        .property-card .details { color: #7f8c8d; font-size: 0.9rem; margin-top: 5px; }
+        .progress-container { width: 100%; background-color: #e0e0e0; border-radius: 5px; margin: 10px 0; }
+        .progress-bar { height: 10px; border-radius: 5px; background-color: #3498db; width: 0%; transition: width 0.3s; }
+        .badges { margin-top: 10px; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 0.8rem; background: #ecf0f1; color: #7f8c8d; margin-right: 5px; margin-bottom: 5px; }
+        .badge.missing { background: #fdebd0; color: #d35400; }
+    </style>
+</head>
+<body>
+
+    <h1>🎙️ Asistente Inmobiliario por Voz</h1>
+    <div id="conn-status" class="status disconnected">🔴 Desconectado (Backend)</div>
+
+    <div class="status" style="background-color: #d4e6f1; color: #2980b9;">
+        🗣️ Habla en tu micrófono local. El asistente procesará tu voz (Asegúrate que el backend corre en tu máquina).
+    </div>
+
+    <div class="container">
+
+        <!-- Panel de Estado Extraído (Draft o Search) -->
+        <div class="panel" id="panel-estado">
+            <h2>🧠 Datos Extraídos</h2>
+            <div id="tipo-accion" style="font-weight:bold; margin-bottom:10px; color:#8e44ad;">Esperando intención...</div>
+
+            <div>Completitud / Confianza:</div>
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+
+            <div id="campos-faltantes" class="badges"></div>
+
+            <pre id="json-raw">Aún no hay datos.</pre>
+        </div>
+
+        <!-- Panel de Resultados (Solo para Búsqueda) -->
+        <div class="panel" id="panel-resultados" style="display: none;">
+            <h2>🏠 Inmuebles Encontrados</h2>
+            <div id="lista-inmuebles">
+                <em>Busca un inmueble para ver los resultados (ej. "Quiero arrendar un apartamento en Bogotá con 2 habitaciones").</em>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const wsUrl = `${wsProtocol}//${window.location.host}/ws`;
+        let ws;
+
+        function connect() {
+            ws = new WebSocket(wsUrl);
+            const statusDiv = document.getElementById('conn-status');
+
+            ws.onopen = function() {
+                statusDiv.textContent = "🟢 Conectado al Backend";
+                statusDiv.classList.remove('disconnected');
+            };
+
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handlePipelineData(data);
+            };
+
+            ws.onclose = function() {
+                statusDiv.textContent = "🔴 Desconectado (Reconectando...)";
+                statusDiv.classList.add('disconnected');
+                setTimeout(connect, 3000);
+            };
+
+            ws.onerror = function(err) {
+                console.error("Error WebSocket", err);
+            };
+        }
+
+        function handlePipelineData(data) {
+            const rawPre = document.getElementById('json-raw');
+            const pBar = document.getElementById('progress-bar');
+            const faltantesDiv = document.getElementById('campos-faltantes');
+            const accionDiv = document.getElementById('tipo-accion');
+            const panelResultados = document.getElementById('panel-resultados');
+            const listaInmuebles = document.getElementById('lista-inmuebles');
+
+            if (data.type === "search_update") {
+                accionDiv.textContent = "🔍 MODO BÚSQUEDA";
+                rawPre.textContent = JSON.stringify(data.params, null, 2);
+
+                const conf = Math.round((data.confianza || 0) * 100);
+                pBar.style.width = conf + "%";
+                pBar.style.backgroundColor = data.completo ? "#27ae60" : "#f39c12";
+
+                renderFaltantes(data.campos_faltantes);
+
+                panelResultados.style.display = "block";
+                renderInmuebles(data.resultados_seed, data.completo);
+
+            } else if (data.type === "draft_update") {
+                accionDiv.textContent = "📝 MODO PUBLICACIÓN (Registro)";
+                rawPre.textContent = JSON.stringify(data.draft, null, 2);
+
+                const comp = Math.round((data.completitud || 0) * 100);
+                pBar.style.width = comp + "%";
+                pBar.style.backgroundColor = data.listo_publicar ? "#27ae60" : "#3498db";
+
+                renderFaltantes(data.campos_faltantes);
+
+                panelResultados.style.display = "none";
+            }
+        }
+
+        function renderFaltantes(faltantes) {
+            const div = document.getElementById('campos-faltantes');
+            div.innerHTML = "";
+            if (!faltantes || faltantes.length === 0) {
+                div.innerHTML = "<span class='badge' style='background:#d4efdf; color:#1e8449'>¡Todo completo!</span>";
+                return;
+            }
+            faltantes.forEach(f => {
+                const span = document.createElement('span');
+                span.className = 'badge missing';
+                span.textContent = "Falta: " + f;
+                div.appendChild(span);
+            });
+        }
+
+        function renderInmuebles(resultados, esCompleto) {
+            const container = document.getElementById('lista-inmuebles');
+            container.innerHTML = "";
+
+            if (!esCompleto) {
+                container.innerHTML = "<em>Sigo escuchando para afinar la búsqueda...</em>";
+                return;
+            }
+
+            if (!resultados || resultados.length === 0) {
+                container.innerHTML = "<p style='color:#e74c3c'>No se encontraron inmuebles que coincidan en el Seed.</p>";
+                return;
+            }
+
+            resultados.forEach(inm => {
+                const div = document.createElement('div');
+                div.className = 'property-card';
+
+                const formatPrecio = new Intl.NumberFormat('es-CO', { style: 'currency', currency: inm.moneda, maximumFractionDigits: 0 }).format(inm.precio);
+
+                div.innerHTML = `
+                    <h3>${capitalize(inm.tipo_inmueble)} en ${capitalize(inm.operacion)}</h3>
+                    <div class="price">${formatPrecio}</div>
+                    <div class="details">
+                        📍 ${capitalize(inm.ciudad)} (${capitalize(inm.zona)}) |
+                        🛏️ ${inm.habitaciones} habs |
+                        🛁 ${inm.banos} baños |
+                        📐 ${inm.area_total} m²
+                    </div>
+                    <p>${inm.descripcion}</p>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function capitalize(s) {
+            if (!s) return "";
+            return s.charAt(0).toUpperCase() + s.slice(1);
+        }
+
+        // Iniciar
+        connect();
+    </script>
+</body>
+</html>
